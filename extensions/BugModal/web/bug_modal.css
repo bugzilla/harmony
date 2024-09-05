@@ -1006,7 +1006,6 @@ h3.change-name a {
   min-width: 24px;
   height: 24px;
   font-size: 12px;
-  line-height: 0;
 }
 
 .comment-reactions button:disabled {
