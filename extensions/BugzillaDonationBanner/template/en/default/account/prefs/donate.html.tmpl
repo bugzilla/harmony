@@ -5,7 +5,7 @@
 
 [% PROCESS "donation/banner.html.tmpl" show_dismissal=0 %]
 
-<script [% script_nonce FILTER none %] src="[% basepath FILTER none %]extensions/BugzillaDonationBanner/web/donation-banner.js" defer></script>
+<script [% script_nonce FILTER none %] src="[% 'extensions/BugzillaDonationBanner/web/donation-banner.js' FILTER version FILTER html %]" defer></script>
 
 <p>Choose when you want to be reminded about supporting Bugzilla on the home page:</p>
 

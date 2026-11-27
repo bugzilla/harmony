@@ -73,7 +73,7 @@ subtest 'parts common to both contexts' => sub {
     my $ctx = "show_dismissal=$dismissal";
 
     like($dom->at('link[rel=stylesheet]')->attr('href'),
-      qr{extensions/BugzillaDonationBanner/web/donation-banner\.css$},
+      qr{static/v[^/]+/extensions/BugzillaDonationBanner/web/donation-banner\.css$},
       "stylesheet is loaded with the banner ($ctx)");
     is($dom->find('link[rel=stylesheet]')->size, 1, "only one stylesheet ($ctx)");
 

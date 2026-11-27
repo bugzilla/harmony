@@ -1,5 +1,5 @@
 [% IF donation %]
-  <link rel="stylesheet" href="[% basepath FILTER none %]extensions/BugzillaDonationBanner/web/donation-banner.css">
+  <link rel="stylesheet" href="[% 'extensions/BugzillaDonationBanner/web/donation-banner.css' FILTER version FILTER html %]">
   <div class="donation_banner home_banner[% ' donation_banner_preferences' UNLESS show_dismissal %]">
     <div class="donation_banner_layout">
       <img src="[% basepath FILTER none %]extensions/BugzillaDonationBanner/web/buggie_watering.svg"
@@ -13,7 +13,7 @@
           <a href="[% donation.url FILTER html %]" class="donation_banner_cta" rel="noreferrer">Donate to Bugzilla</a>
         </p>
         [% IF show_dismissal %]
-          <script [% script_nonce FILTER none %] src="[% basepath FILTER none %]extensions/BugzillaDonationBanner/web/donation-banner.js" defer></script>
+          <script [% script_nonce FILTER none %] src="[% 'extensions/BugzillaDonationBanner/web/donation-banner.js' FILTER version FILTER html %]" defer></script>
           <details class="donation_banner_dismissal">
             <summary>Remind me later or dismiss this message</summary>
             <form method="post"
