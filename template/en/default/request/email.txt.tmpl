@@ -75,7 +75,7 @@ X-Bugzilla-Flag-Requestee: [% flag.requestee.email %]
 
 [% terms.Bug %] [%+ bugidsummary %]
 [% END %]
-[%+ urlbase %]show_bug.cgi?id=[% bug.bug_id %]
+[%+ urlbase %]bug/[% bug.bug_id %]
 [% IF attachment %]
 
 [% FILTER bullet = wrap(80) %]

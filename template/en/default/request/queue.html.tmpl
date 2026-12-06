@@ -250,7 +250,7 @@ to some group are shown by default.
 [% END %]
 
 [% BLOCK display_bug %]
-  <a href="[% basepath FILTER none %]show_bug.cgi?id=[% request.bug_id %]"
+  <a href="[% basepath FILTER none %]bug/[% request.bug_id %]"
      [%- ' class="bz_secure"' IF request.restricted %]>
     [% request.bug_id %] ([% request.bug_type FILTER html %]/[% request.priority FILTER html %]/[% request.bug_severity FILTER html %]): [%+ request.bug_summary FILTER html %]</a>
 [% END %]
