@@ -283,7 +283,7 @@ foreach my $ref_bug_id (uniq @{$bug->{see_also_changes} || []}) {
 
 $Bugzilla::App::CGI::C->flash(last_sent_changes => \@all_mail_results);
 
-my $redirect_url = $Bugzilla::App::CGI::C->url_for('show_bugcgi')->query(id => $id);
+my $redirect_url = $Bugzilla::App::CGI::C->url_for("/bug/$id");
 $Bugzilla::App::CGI::C->redirect_to($redirect_url);
 
 1;

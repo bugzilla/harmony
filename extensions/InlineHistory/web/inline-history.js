@@ -14,7 +14,7 @@ var inline_history = {
     Dom = YAHOO.util.Dom;
 
     var reDuplicate = /^\*\*\* \S+ \d+ has been marked as a duplicate of this/;
-    var reBugId = /show_bug\.cgi\?id=(\d+)/;
+    var reBugId = /(?:show_bug\.cgi\?id=|bug\/)(\d+)/;
     var reHours = /Additional hours worked: \d+\.\d+/;
 
     var comments = Dom.getElementsByClassName("bz_comment", 'div', 'comments');

@@ -77,7 +77,7 @@ $(function () {
             if (o.data.bug_status == 'RESOLVED' || o.data.bug_status == 'VERIFIED') {
                 bug_closed = "bz_closed";
             }
-            return `<a href="${BUGZILLA.config.basepath}show_bug.cgi?id=${encodeURIComponent(o.data.bug_id)}" ` +
+            return `<a href="${BUGZILLA.config.basepath}bug/${encodeURIComponent(o.data.bug_id)}" ` +
                    `target="_blank" title="${o.data.bug_status.htmlEncode()} - ${o.data.bug_summary.htmlEncode()}" ` +
                    `class="${bug_closed}">${o.data.bug_id}</a>`;
         };

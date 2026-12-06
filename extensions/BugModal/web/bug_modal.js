@@ -821,7 +821,7 @@ $(function() {
     $('#cancel-btn')
         .click(function(event) {
             event.preventDefault();
-            window.location.replace(`${BUGZILLA.config.basepath}show_bug.cgi?id=${BUGZILLA.bug_id}`);
+            window.location.replace(`${BUGZILLA.config.basepath}bug/${BUGZILLA.bug_id}`);
         });
 
     // Open help page
@@ -1468,7 +1468,7 @@ $(function() {
         });
 
         // Reload the page once upload is complete
-        location.replace(`${BUGZILLA.config.basepath}show_bug.cgi?id=${BUGZILLA.bug_id}`);
+        location.replace(`${BUGZILLA.config.basepath}bug/${BUGZILLA.bug_id}`);
       } catch ({ message }) {
         window.alert(`Couldn’t upload the text as an attachment. Please try again later. Error: ${message}`);
       }
@@ -1578,11 +1578,13 @@ async function show_new_changes_indicator() {
 // fix URL after bug creation/update
 if (history && history.replaceState) {
     var href = document.location.href;
-    if (!href.match(/show_bug\.cgi/)) {
-        history.replaceState(null, BUGZILLA.bug_title, `${BUGZILLA.config.basepath}show_bug.cgi?id=${BUGZILLA.bug_id}`);
+    var bug_path = `${BUGZILLA.config.basepath}bug/${BUGZILLA.bug_id}`;
+    if (!href.match(/show_bug\.cgi/) && document.location.pathname !== bug_path) {
+        history.replaceState(null, BUGZILLA.bug_title, bug_path);
         document.title = BUGZILLA.bug_title;
     }
-    if (href.match(/show_bug\.cgi\?.*list_id=/)) {
+    if (href.match(/show_bug\.cgi\?.*list_id=/)
+        || (document.location.pathname === bug_path && document.location.search.match(/list_id=/))) {
         href = href.replace(/[\?&]+list_id=(\d+|cookie)/, '');
         history.replaceState(null, BUGZILLA.bug_title, href);
     }

@@ -60,5 +60,5 @@ You will get this message once a day until you've dealt with these [% terms.bugs
 
 [% FOREACH bug = bugs %]
  [%+ bug.summary %]
-    -> [% urlbase %]show_bug.cgi?id=[% bug.id %]
+    -> [% urlbase %]bug/[% bug.id %]
 [% END %]

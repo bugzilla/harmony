@@ -293,7 +293,7 @@ var dupes = {
   },
 
   _formatId: function(el, oRecord, oColumn, oData) {
-    el.innerHTML = `<a href="${BUGZILLA.config.basepath}show_bug.cgi?id=${oData}" target="_blank">${oData}</a>`;
+    el.innerHTML = `<a href="${BUGZILLA.config.basepath}bug/${oData}" target="_blank">${oData}</a>`;
   },
 
   _formatStatus: function(el, oRecord, oColumn, oData) {

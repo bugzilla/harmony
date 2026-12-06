@@ -64,7 +64,13 @@
 [% BLOCK bug_display %]
   <h1>
     [% terms.Bug %]
-    <a href="[% basepath FILTER none %]show_bug.cgi?id=[% bug.bug_id FILTER html %]">[% bug.bug_id FILTER html %]</a>
+    [%# An invalid id is kept as typed; only a numeric id has a bug/N URL. %]
+    [% IF bug.bug_id.match('^[0-9]+$') %]
+      <a href="[% basepath FILTER none %]bug/[% bug.bug_id FILTER html %]">
+    [% ELSE %]
+      <a href="[% basepath FILTER none %]show_bug.cgi?id=[% bug.bug_id FILTER uri %]">
+    [% END %]
+    [%~ bug.bug_id FILTER html %]</a>
     [% IF Param("usebugaliases") AND bug.alias AND NOT bug.error %]
       (<a href="[% basepath FILTER none %]show_bug.cgi?id=[% bug.alias FILTER uri %]">
         [% bug.alias FILTER html %]</a>)

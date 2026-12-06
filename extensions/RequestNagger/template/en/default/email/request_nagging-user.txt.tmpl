@@ -29,7 +29,7 @@ Overdue requests requiring action from you:
   [% ELSE %]
   [%+ request.flag.age %] to [% request.requestee.realname || request.requestee.login %]
   [% END %]
-  [%+ urlbase %]show_bug.cgi?id=[% request.bug.id +%]
+  [%+ urlbase %]bug/[% request.bug.id +%]
   [% IF request.attachment && request.attachment.ispatch %]
   Review: [% urlbase %]review?bug=[% request.bug.id %]&attachment=[% request.attachment.id %]
   [% END %]

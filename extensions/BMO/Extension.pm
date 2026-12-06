@@ -322,7 +322,7 @@ sub bounty_attachment {
 
     Bugzilla::BugMail::Send($bug->id, {changer => $user});
 
-    Bugzilla->cgi->base_redirect('show_bug.cgi?id=' . $bug->id);
+    Bugzilla->cgi->base_redirect('bug/' . $bug->id);
   }
 
   if ($attachment) {

@@ -304,7 +304,7 @@ sub go_to_bug {
   $sel->driver->find_element('//*[@id="quicksearch_top"]')->submit;
   $sel->wait_for_page_to_load_ok(WAIT_TIME);
   check_page_load($sel,
-    qq{http://HOSTNAME/show_bug.cgi?id=$bug_id});
+    qq{http://HOSTNAME/bug/$bug_id});
   my $bug_title = $sel->get_title();
   utf8::encode($bug_title) if utf8::is_utf8($bug_title);
   $sel->title_like(qr/^$bug_id /, $bug_title);
@@ -474,6 +474,11 @@ sub check_page_load {
 
   if ($expected_uri->query_param('id') and $expected_uri->query_param('id') eq '__BUG_ID__') {
     $uri->query_param('id' => '__BUG_ID__');
+  }
+
+  if ($expected_uri->path =~ m{/bug/__BUG_ID__$}) {
+    (my $path = $uri->path) =~ s{/bug/\d+$}{/bug/__BUG_ID__};
+    $uri->path($path);
   }
 
   if ($expected_uri->query_param('list_id') and $expected_uri->query_param('list_id') eq '__LIST_ID__') {

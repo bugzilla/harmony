@@ -172,7 +172,7 @@ END
 sub _generate_sitemap_file {
   my ($extension_name, $filecount, $products, $bugs) = @_;
 
-  my $bug_url = Bugzilla->localconfig->urlbase . 'show_bug.cgi?id=';
+  my $bug_url = Bugzilla->localconfig->urlbase . 'bug/';
   my $product_url
     = Bugzilla->localconfig->urlbase . 'describecomponents.cgi?product=';
 

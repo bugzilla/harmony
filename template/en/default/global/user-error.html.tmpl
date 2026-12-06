@@ -323,8 +323,8 @@
     [% docslinks = {'myaccount.html' => 'Creating an account'} %]
     You are not authorized to access [% terms.bug %] [%= bug_id FILTER html %].
     To see this [% terms.bug %], you must
-    first <a href="[% basepath FILTER none %]show_bug.cgi?id=
-                   [% bug_id FILTER uri %]&amp;GoAheadAndLogIn=1">log
+    first <a href="[% basepath FILTER none %]bug/
+                   [% bug_id FILTER uri %]?GoAheadAndLogIn=1">log
     in to an account</a> with the appropriate permissions.
 
   [% ELSIF error == "bug_type_required" %]
