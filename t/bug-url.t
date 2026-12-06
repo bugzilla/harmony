@@ -257,6 +257,18 @@ foreach my $case (['anonymous', $anon], ['logged in without access', $logged]) {
     "$name: format=multiple does not show a bug the user cannot see");
 }
 
+# An invalid id in the multi-bug view must not link to a bug/ URL that 404s.
+$anon->get_ok(
+  "/show_bug.cgi?format=multiple&id=$public_id&id=abc" => {Referer => $urlbase})
+  ->status_is(200);
+my @multi_hrefs = $anon->tx->res->dom->find('h1 a')->map(attr => 'href')->each;
+ok(
+  (grep { $_ eq "/bug/$public_id" } @multi_hrefs),
+  'format=multiple links the valid id to bug/N'
+);
+is([grep { m{/bug/} && !m{/bug/[0-9]+(?:[?#]|$)} } @multi_hrefs],
+  [], 'format=multiple has no bug/ link for the invalid id');
+
 # 3. Non-numeric ids do not reach show_bug.cgi.
 foreach my $path ('/bug/abc', "/bug/${public_id}abc", '/bug/') {
   my $calls_before = $show_bug_calls;
