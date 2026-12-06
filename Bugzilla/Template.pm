@@ -995,6 +995,10 @@ sub create {
         my $language     = Bugzilla->current_language;
         my $docs_urlbase = Bugzilla->params->{'docs_urlbase'};
         $docs_urlbase =~ s/\%lang\%/$language/;
+
+        # A relative value is relative to basepath, not to the current page.
+        $docs_urlbase = Bugzilla->localconfig->basepath . $docs_urlbase
+          if $docs_urlbase ne '' && $docs_urlbase !~ m{^(?:[a-z][a-z0-9+.-]*://|/)}i;
         return $docs_urlbase;
       },
 

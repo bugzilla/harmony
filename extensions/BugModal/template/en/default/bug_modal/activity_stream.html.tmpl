@@ -255,7 +255,7 @@
 
 [% BLOCK comment_body %]
   [% IF comment.type == constants.CMT_ATTACHMENT_CREATED %]
-    [% att = comment.attachment; link = 'attachment.cgi?id=' _ att.id %]
+    [% att = comment.attachment; link = basepath _ 'attachment.cgi?id=' _ att.id %]
     <div id="att-[% att.id FILTER none %]"
          class="attachment[% " patch" IF att.ispatch; " obsolete" IF att.isobsolete; " deleted" IF !att.datasize %]"
          data-id="[% att.id FILTER none %]" itemscope itemtype="http://schema.org/MediaObject"
