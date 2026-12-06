@@ -18,7 +18,7 @@ and provide a key or certificate.
 
 [% IF bug_id %]
 You can see this bug's current state at:
-[%+ urlbase %]show_bug.cgi?id=[% bug_id %]
+[%+ urlbase %]bug/[% bug_id %]
 [% END %]
 [% ELSIF email_type == 'admin' %]
 You will have to contact servicedesk@mozilla.com to reset your password.

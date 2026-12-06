@@ -821,7 +821,7 @@ $(function() {
     $('#cancel-btn')
         .click(function(event) {
             event.preventDefault();
-            window.location.replace(`${BUGZILLA.config.basepath}show_bug.cgi?id=${BUGZILLA.bug_id}`);
+            window.location.replace(`${BUGZILLA.config.basepath}bug/${BUGZILLA.bug_id}`);
         });
 
     // Open help page
@@ -1468,7 +1468,7 @@ $(function() {
         });
 
         // Reload the page once upload is complete
-        location.replace(`${BUGZILLA.config.basepath}show_bug.cgi?id=${BUGZILLA.bug_id}`);
+        location.replace(`${BUGZILLA.config.basepath}bug/${BUGZILLA.bug_id}`);
       } catch ({ message }) {
         window.alert(`Couldn’t upload the text as an attachment. Please try again later. Error: ${message}`);
       }

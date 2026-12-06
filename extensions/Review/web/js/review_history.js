@@ -55,7 +55,7 @@ $(function () {
                 { key: "action", label: "Action", sortable: true,  formatter: format_action },
                 { key: "duration", label: "Duration", sortable: true, formatter: format_duration },
                 { key: "bug_id", label: "Bug", sortable: true, allowHTML: true,
-                  formatter: `<a href="${BUGZILLA.config.basepath}show_bug.cgi?id={value}" target="_blank">{value}</a>` },
+                  formatter: `<a href="${BUGZILLA.config.basepath}bug/{value}" target="_blank">{value}</a>` },
                 { key: 'bug_summary', label: 'Summary' }
             ]
         });

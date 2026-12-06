@@ -124,7 +124,7 @@ Bugzilla.Review.Badge = class Badge {
             ? `${splinter_base}&bug=${req.bug_id}&attachment=${req.attach_id}`
             : (is_redirect && !dup) ? `${basepath}attachment.cgi?id=${req.attach_id}` // external redirect
                 : ((is_patch || is_file) && !dup) ? `${basepath}attachment.cgi?id=${req.attach_id}&action=edit`
-                    : `${basepath}show_bug.cgi?id=${req.bug_id}`;
+                    : `${basepath}bug/${req.bug_id}`;
 
         const attach_label = (is_patch || is_rbr || is_phr) ? (dup ? `${req.dup_count} patches` : 'a patch')
             : is_ghpr ? (dup ? `${req.dup_count} pull requests` : 'a pull request')

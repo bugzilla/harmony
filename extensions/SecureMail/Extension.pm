@@ -617,7 +617,7 @@ sub _tct_encrypt {
   my ($tct, $text, $bug_id) = @_;
 
   my $comment = Bugzilla->localconfig->urlbase
-    . ($bug_id ? 'show_bug.cgi?id=' . $bug_id : '');
+    . ($bug_id ? 'bug/' . $bug_id : '');
   my $encrypted;
   my $ok = eval { $encrypted = $tct->encrypt($text, $comment)->get; 1 };
   if (!$ok) {
