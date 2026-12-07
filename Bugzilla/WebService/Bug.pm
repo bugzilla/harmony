@@ -1429,7 +1429,8 @@ sub update_comment_reactions {
     ThrowUserError('comment_is_private', {id => $comment_id});
   }
 
-  if ($comment->bug->is_closed_for({months => 3})) {
+  my $age_limit = Bugzilla->params->{'comment_reactions_age_limit'};
+  if ($age_limit && $comment->bug->is_closed_for({days => $age_limit})) {
     ThrowUserError('comment_reaction_closed');
   }
 

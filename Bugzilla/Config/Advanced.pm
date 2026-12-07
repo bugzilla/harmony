@@ -32,6 +32,13 @@ use constant get_param_list => (
   {name => 'use_markdown', type => 'b', default => 0},
 
   {name => 'use_comment_reactions', type => 'b', default => 1},
+
+  {
+    name    => 'comment_reactions_age_limit',
+    type    => 't',
+    default => 0,
+    checker => \&check_numeric
+  },
 );
 
 1;

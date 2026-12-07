@@ -75,4 +75,12 @@
 
   use_comment_reactions =>
     "When enabled, users can react to $terms.bug comments with emojis.",
+
+  comment_reactions_age_limit =>
+    "The number of days after which a closed $terms.bug stops accepting"
+    _ " new comment reactions, counted from the date it was last resolved"
+    _ " (the cf_last_resolved field kept by the LastResolved extension)."
+    _ " Open ${terms.bugs}, and closed $terms.bugs with no last resolved"
+    _ " date, are never limited. Existing reactions stay visible."
+    _ " The default is 0, which means no limit.",
 } %]

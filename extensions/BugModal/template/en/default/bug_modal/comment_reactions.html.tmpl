@@ -12,7 +12,9 @@
   [% total_count = total_count + (comment.reactions.$key || 0) %]
 [% END %]
 
-[% reaction_disabled = !user.id || bug.is_closed_for({months => 3})
+[% age_limit = Param('comment_reactions_age_limit') %]
+[% reaction_disabled = !user.id
+    || (age_limit && bug.is_closed_for({days => age_limit}))
     || (bug.restrict_comments && !user.in_group(Param('restrict_comments_group'))) %]
 
 [% IF !reaction_disabled || total_count %]
