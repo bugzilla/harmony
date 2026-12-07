@@ -568,6 +568,8 @@ elsif ($action eq 'delete') {
   # Simple deletions in referred tables.
   $dbh->do('DELETE FROM email_setting WHERE user_id = ?', undef, $otherUserID);
   $dbh->do('DELETE FROM logincookies WHERE userid = ?',   undef, $otherUserID);
+  $dbh->do('DELETE FROM longdescs_reactions WHERE user_id = ?',
+    undef, $otherUserID);
   $dbh->do('DELETE FROM namedqueries WHERE userid = ?',   undef, $otherUserID);
   $dbh->do('DELETE FROM namedqueries_link_in_footer WHERE user_id = ?',
     undef, $otherUserID);

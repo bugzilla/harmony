@@ -72,4 +72,19 @@
     "When enabled, existing markdown comments will be rendered as markdown"
     _ " and new comments will be treated as markdown. When disabled ALL comments,"
     _ " will be rendered as plaintext and new comments will be plaintext.",
+
+  use_comment_reactions =>
+    "When enabled, users can react to $terms.bug comments with emojis.",
+
+  comment_reactions_age_limit =>
+    "The number of days after which a closed $terms.bug stops accepting"
+    _ " comment reaction changes: users can no longer add or remove"
+    _ " reactions. The days are counted from the date the $terms.bug was"
+    _ " last resolved (the cf_last_resolved field kept by the LastResolved"
+    _ " extension). Open ${terms.bugs}, and closed $terms.bugs with no last"
+    _ " resolved date, are never limited. If the cf_last_resolved field"
+    _ " does not exist because the LastResolved extension was never"
+    _ " installed, the limit does not apply at all. Existing reactions stay"
+    _ " visible."
+    _ " The default is 0, which means no limit.",
 } %]
