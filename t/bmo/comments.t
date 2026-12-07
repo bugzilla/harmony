@@ -98,6 +98,17 @@ sub react {
 
 my $result = react(add => '+1');
 is(scalar @{$result->{'+1'} || []}, 1, 'reaction added');
+ok(eval { $result = react(add => '+1'); 1 }, 'adding the same reaction twice')
+  or diag($@);
+is(scalar @{$result->{'+1'} || []}, 1, 'second add is a no-op');
+is(
+  $dbh->selectrow_array(
+    "SELECT COUNT(*) FROM longdescs_reactions
+            WHERE comment_id = ? AND reaction = '+1'", undef, $comment_id
+  ),
+  1,
+  'only one row stored'
+);
 $result = react(remove => '+1');
 ok(!$result->{'+1'}, 'reaction removed');
 

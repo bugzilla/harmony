@@ -26,7 +26,6 @@ use List::Util qw(first);
 use Scalar::Util qw(blessed weaken isweak);
 use Role::Tiny::With;
 use Tie::IxHash;
-use Try::Tiny;
 
 ###############################
 ####    Initialization     ####
@@ -405,13 +404,19 @@ sub add_reaction {
   my $user = Bugzilla->user;
   $reaction = $self->_check_reaction($reaction);
 
-  # A user may not react with an emoji multiple times; ignore such attempts
-  try {
-    $dbh->do(
-      "INSERT INTO longdescs_reactions (comment_id, user_id, reaction)
-              VALUES (?, ?, ?)", undef, $self->id, $user->id, $reaction);
-    $self->{reactions} = undef;
-  };
+  # A user may not react with an emoji multiple times; ignore such attempts.
+  # Check first instead of relying on the unique index, because a failed
+  # INSERT aborts the whole transaction on PostgreSQL.
+  my $exists = $dbh->selectrow_array(
+    "SELECT 1 FROM longdescs_reactions
+            WHERE comment_id = ? AND user_id = ? AND reaction = ?", undef,
+    $self->id, $user->id, $reaction);
+  return if $exists;
+
+  $dbh->do(
+    "INSERT INTO longdescs_reactions (comment_id, user_id, reaction)
+            VALUES (?, ?, ?)", undef, $self->id, $user->id, $reaction);
+  $self->{reactions} = undef;
 }
 
 sub remove_reaction {
