@@ -78,9 +78,10 @@
 
   comment_reactions_age_limit =>
     "The number of days after which a closed $terms.bug stops accepting"
-    _ " new comment reactions, counted from the date it was last resolved"
-    _ " (the cf_last_resolved field kept by the LastResolved extension)."
-    _ " Open ${terms.bugs}, and closed $terms.bugs with no last resolved"
-    _ " date, are never limited. Existing reactions stay visible."
+    _ " comment reaction changes: users can no longer add or remove"
+    _ " reactions. The days are counted from the date the $terms.bug was"
+    _ " last resolved (the cf_last_resolved field kept by the LastResolved"
+    _ " extension). Open ${terms.bugs}, and closed $terms.bugs with no last"
+    _ " resolved date, are never limited. Existing reactions stay visible."
     _ " The default is 0, which means no limit.",
 } %]
