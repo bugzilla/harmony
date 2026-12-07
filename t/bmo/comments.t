@@ -112,6 +112,32 @@ is(
 $result = react(remove => '+1');
 ok(!$result->{'+1'}, 'reaction removed');
 
+is_deeply(
+  Bugzilla::Comment->supported_reaction_names,
+  [qw(+1 -1 tada smile sad heart)],
+  'reactions are listed in the BMO order'
+);
+is_deeply(
+  [sort keys %{Bugzilla::Comment->supported_reactions}],
+  [sort @{Bugzilla::Comment->supported_reaction_names}],
+  'every listed reaction has a definition'
+);
+
+# Users are listed in the order they reacted (bug 1916637).
+Bugzilla->set_user($unpriv);
+react(add => 'heart');
+Bugzilla->set_user($user);
+$result = react(add => 'heart');
+is_deeply(
+  [map { $_->{name} } @{$result->{heart}}],
+  [$unpriv->login, $user->login],
+  'users are listed in the order they reacted'
+);
+react(remove => 'heart');
+Bugzilla->set_user($unpriv);
+react(remove => 'heart');
+Bugzilla->set_user($user);
+
 {
   local $params->{use_comment_reactions} = 0;
   ok(!eval { react(add => '+1'); 1 }, 'reactions disabled by parameter');

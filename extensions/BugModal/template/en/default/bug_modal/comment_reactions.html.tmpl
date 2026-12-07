@@ -8,7 +8,7 @@
 
 [% total_count = 0 %]
 
-[% FOREACH key IN comment.supported_reactions.keys %]
+[% FOREACH key IN comment.supported_reaction_names %]
   [% total_count = total_count + (comment.reactions.$key || 0) %]
 [% END %]
 
@@ -25,13 +25,13 @@
         <span class="icon" aria-label="Toggle Reaction Picker"></span>
       </button>
       <div class="picker" role="dialog" aria-label="Reaction Picker" inert>
-        [% FOREACH key IN comment.supported_reactions.keys %]
+        [% FOREACH key IN comment.supported_reaction_names %]
           [% PROCESS emoji_button key = key sum = 0 %]
         [% END %]
       </div>
     [% END %]
     <div class="sums">
-      [% FOREACH key IN comment.supported_reactions.keys %]
+      [% FOREACH key IN comment.supported_reaction_names %]
         [% PROCESS emoji_button key = key sum = 1 %]
       [% END %]
     </div>

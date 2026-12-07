@@ -22,10 +22,9 @@ use Bugzilla::Hook;
 use Bugzilla::User;
 use Bugzilla::Util;
 
-use List::Util qw(first);
+use List::Util qw(first pairkeys);
 use Scalar::Util qw(blessed weaken isweak);
 use Role::Tiny::With;
-use Tie::IxHash;
 
 ###############################
 ####    Initialization     ####
@@ -84,14 +83,9 @@ use constant VALIDATOR_DEPENDENCIES => {
   isprivate  => ['who'],
 };
 
-our %SUPPORTED_REACTIONS;
-
 # Hardcode reactions because these are unlikely to change over time. Maintain
 # the order or reactions appeared on the UI.
-## no critic (tie)
-tie(
-  %SUPPORTED_REACTIONS,
-  'Tie::IxHash',
+my @reactions = (
   '+1'    => { emoji => '👍', label => 'thumbs up' },
   '-1'    => { emoji => '👎', label => 'thumbs down' },
   'tada'  => { emoji => '🎉', label => 'hooray' },
@@ -99,7 +93,8 @@ tie(
   'sad'   => { emoji => '🙁', label => 'sad' },
   'heart' => { emoji => '❤️', label => 'heart' },
 );
-## use critic
+our @SUPPORTED_REACTION_NAMES = pairkeys @reactions;
+our %SUPPORTED_REACTIONS      = @reactions;
 
 #########################
 # Database Manipulation #
@@ -234,7 +229,8 @@ sub work_time {
 sub type       { return $_[0]->{'type'}; }
 sub extra_data { return $_[0]->{'extra_data'} }
 
-sub supported_reactions { return \%SUPPORTED_REACTIONS; }
+sub supported_reactions      { return \%SUPPORTED_REACTIONS; }
+sub supported_reaction_names { return \@SUPPORTED_REACTION_NAMES; }
 
 sub reactions {
   my ($self) = @_;
