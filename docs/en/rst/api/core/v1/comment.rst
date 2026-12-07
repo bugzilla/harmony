@@ -305,6 +305,14 @@ This method can throw all of the errors that :ref:`rest_comments` throws, plus:
 * 137 (Invalid Comment Reaction)
   The comment reaction provided is not supported.
 
+* 138 (Comment Reactions Closed)
+  The bug has been closed for longer than the comment_reactions_age_limit
+  parameter allows, so its reactions can no longer be added or removed.
+
+* 139 (Comment Reactions Restricted)
+  Commenting on the bug is restricted and you are not a member of the
+  group set in the restrict_comments_group parameter.
+
 .. _rest_search_comment_tags:
 
 Search Comment Tags
