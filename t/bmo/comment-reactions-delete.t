@@ -52,16 +52,72 @@ Bugzilla->set_user($admin);
   delete Bugzilla->request_cache->{params};
 }
 
+# Everything the test creates, so that cleanup() can remove it even when a
+# step fails or the test dies part way through.
+my (%user_ids, $bug_id, $cookie, $token);
+
+END { cleanup() }
+
+sub cleanup {
+  return unless $dbh;
+  my @errors;
+  my $run = sub {
+    my ($sql, @bind) = @_;
+    eval { $dbh->do($sql, undef, @bind); 1 } or push @errors, $@;
+  };
+
+  $dbh->bz_rollback_transaction() if $dbh->bz_in_transaction;
+  $run->('DELETE FROM logincookies WHERE cookie = ?', $cookie) if $cookie;
+  $run->('DELETE FROM tokens WHERE token = ?',        $token)  if $token;
+
+  # Without this the bug cannot be removed if user deletion regressed and
+  # left reactions behind.
+  foreach my $id (sort keys %user_ids) {
+    $run->('DELETE FROM longdescs_reactions WHERE user_id = ?', $id);
+  }
+
+  if ($bug_id) {
+    if ($dbh->selectrow_array('SELECT 1 FROM bugs WHERE bug_id = ?',
+      undef, $bug_id))
+    {
+      eval { Bugzilla::Bug->new($bug_id)->remove_from_db; 1 }
+        or push @errors, $@;
+      $dbh->bz_rollback_transaction() if $dbh->bz_in_transaction;
+    }
+    $run->(
+      "DELETE FROM audit_log WHERE class = 'Bugzilla::Bug' AND object_id = ?",
+      $bug_id);
+  }
+
+  foreach my $id (sort keys %user_ids) {
+    $run->('DELETE FROM tokens WHERE userid = ?',               $id);
+    $run->('DELETE FROM logincookies WHERE userid = ?',         $id);
+    $run->('DELETE FROM email_setting WHERE user_id = ?',       $id);
+    $run->('DELETE FROM profile_setting WHERE user_id = ?',     $id);
+    $run->('DELETE FROM user_group_map WHERE user_id = ?',      $id);
+    $run->('DELETE FROM profiles_activity WHERE userid = ? OR who = ?',
+      $id, $id);
+    $run->('DELETE FROM profiles WHERE userid = ?', $id);
+    $run->(
+      "DELETE FROM audit_log WHERE class = 'Bugzilla::User' AND object_id = ?",
+      $id);
+  }
+
+  diag("cleanup: $_") foreach @errors;
+}
+
 sub new_user {
-  return Bugzilla::User->create({
+  my $user = Bugzilla::User->create({
     login_name    => 'reactions-delete-' . generate_random_password(8) . '@example.com',
     cryptpassword => '*',
     disabledtext  => '',
   });
+  $user_ids{$user->id} = 1;
+  return $user;
 }
 
 sub new_bug {
-  return Bugzilla::Bug->create({
+  my $bug = Bugzilla::Bug->create({
     short_desc   => 'A bug for reaction deletion tests',
     product      => 'Firefox',
     component    => 'General',
@@ -76,6 +132,8 @@ sub new_bug {
     comment      => 'A comment to react to',
     assigned_to  => Bugzilla->localconfig->nobody_user,
   });
+  $bug_id = $bug->id;
+  return $bug;
 }
 
 sub react {
@@ -109,11 +167,11 @@ $user = new_user();
 react($user, $comment_id);
 is(count_reactions(user_id => $user->id), 1, 'user has a reaction');
 
-my $cookie = generate_random_password(22);
+$cookie = generate_random_password(22);
 $dbh->do(
   'INSERT INTO logincookies (cookie, userid, lastused) VALUES (?, ?, NOW())',
   undef, $cookie, $admin->id);
-my $token = issue_session_token('delete_user');
+$token = issue_session_token('delete_user');
 
 my $t = Test::Mojo->new('Bugzilla::App');
 $t->ua->on(
@@ -135,8 +193,6 @@ ok(
 ) or diag('editusers.cgi returned ' . $t->tx->res->code);
 is(count_reactions(user_id => $user->id), 0, 'reaction removed with user');
 
-$dbh->do('DELETE FROM logincookies WHERE cookie = ?', undef, $cookie);
-
 # Bugzilla::Bug->remove_from_db
 $user = new_user();
 react($user, $comment_id);
@@ -145,6 +201,5 @@ ok(eval { $bug->remove_from_db; 1 }, 'Bugzilla::Bug->remove_from_db')
   or diag($@);
 is(count_reactions(comment_id => $comment_id), 0,
   'reaction removed with bug');
-ok(eval { $user->remove_from_db; 1 }, 'clean up user') or diag($@);
 
 done_testing;
