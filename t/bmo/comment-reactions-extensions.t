@@ -174,13 +174,16 @@ $t->get_ok("/show_bug.cgi?id=$bug_id")->status_is(200);
   local $TODO = $pg_todo;
   $t->element_exists('#ct-0', 'bug page rendered');
 }
-if ($limited) {
-  $t->element_exists_not('.comment-reactions .anchor',
-    'no reaction picker on a bug closed longer than the age limit');
-}
-else {
-  $t->element_exists('.comment-reactions .anchor',
-    'reaction picker shown when the closed date is unknown');
+SKIP: {
+  skip $pg_todo, 1 if $pg_todo;
+  if ($limited) {
+    $t->element_exists_not('.comment-reactions .anchor',
+      'no reaction picker on a bug closed longer than the age limit');
+  }
+  else {
+    $t->element_exists('.comment-reactions .anchor',
+      'reaction picker shown when the closed date is unknown');
+  }
 }
 
 # Reopen the bug so the template also evaluates the restricted commenting
