@@ -144,37 +144,47 @@ Bugzilla->set_user($user);
   like($@, qr/Comment reactions are not enabled/, 'disabled error message');
 }
 
-# Close the bug 10 days ago.
-$dbh->do(
-  "UPDATE bugs SET bug_status = 'RESOLVED', resolution = 'FIXED',
-          cf_last_resolved = ? WHERE bug_id = ?", undef,
-  DateTime->now->subtract(days => 10)->strftime('%Y-%m-%d %H:%M:%S'),
-  $bug_1->id
-);
+my $has_last_resolved = $bug_1->can('cf_last_resolved') ? 1 : 0;
 
-{
-  local $params->{comment_reactions_age_limit} = 0;
-  ok(eval { react(add => 'tada'); 1 }, 'age limit 0 means no limit')
-    or diag($@);
-}
-{
-  local $params->{comment_reactions_age_limit} = 30;
-  ok(eval { react(remove => 'tada'); 1 },
-    'bug closed for less than the age limit accepts reactions')
-    or diag($@);
-}
-{
-  local $params->{comment_reactions_age_limit} = 5;
-  ok(!eval { react(add => 'tada'); 1 },
-    'bug closed for longer than the age limit rejects reactions');
-  like($@, qr/no longer accepts comment reactions/, 'closed error message');
+SKIP: {
+  skip 'cf_last_resolved does not exist (LastResolved never installed)', 4
+    unless $has_last_resolved;
+
+  # Close the bug 10 days ago.
+  $dbh->do(
+    "UPDATE bugs SET bug_status = 'RESOLVED', resolution = 'FIXED',
+            cf_last_resolved = ? WHERE bug_id = ?", undef,
+    DateTime->now->subtract(days => 10)->strftime('%Y-%m-%d %H:%M:%S'),
+    $bug_1->id
+  );
+
+  {
+    local $params->{comment_reactions_age_limit} = 0;
+    ok(eval { react(add => 'tada'); 1 }, 'age limit 0 means no limit')
+      or diag($@);
+  }
+  {
+    local $params->{comment_reactions_age_limit} = 30;
+    ok(eval { react(remove => 'tada'); 1 },
+      'bug closed for less than the age limit accepts reactions')
+      or diag($@);
+  }
+  {
+    local $params->{comment_reactions_age_limit} = 5;
+    ok(!eval { react(add => 'tada'); 1 },
+      'bug closed for longer than the age limit rejects reactions');
+    like($@, qr/no longer accepts comment reactions/, 'closed error message');
+  }
 }
 
 $dbh->do(
   "UPDATE bugs SET bug_status = 'NEW', resolution = '',
-          cf_last_resolved = NULL, restrict_comments = 1 WHERE bug_id = ?",
+          restrict_comments = 1 WHERE bug_id = ?",
   undef, $bug_1->id
 );
+$dbh->do("UPDATE bugs SET cf_last_resolved = NULL WHERE bug_id = ?",
+  undef, $bug_1->id)
+  if $has_last_resolved;
 
 Bugzilla->set_user($unpriv);
 ok(!eval { react(add => 'smile'); 1 },

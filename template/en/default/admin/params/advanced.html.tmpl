@@ -82,6 +82,9 @@
     _ " reactions. The days are counted from the date the $terms.bug was"
     _ " last resolved (the cf_last_resolved field kept by the LastResolved"
     _ " extension). Open ${terms.bugs}, and closed $terms.bugs with no last"
-    _ " resolved date, are never limited. Existing reactions stay visible."
+    _ " resolved date, are never limited. If the cf_last_resolved field"
+    _ " does not exist because the LastResolved extension was never"
+    _ " installed, the limit does not apply at all. Existing reactions stay"
+    _ " visible."
     _ " The default is 0, which means no limit.",
 } %]

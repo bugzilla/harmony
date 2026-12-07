@@ -3848,10 +3848,14 @@ sub isopened {
 # Check if the bug is closed and the last resolved date is older than the given
 # duration. This method requires the LastResolved extension. To check if the bug
 # is closed for a month: `$self->is_closed_for({months => 1})`
+# Without the cf_last_resolved field the closed date is unknown, so return 0.
 sub is_closed_for {
   my ($self, $duration) = @_;
 
-  if ($self->isopened || !$self->cf_last_resolved) {
+  if ( $self->isopened
+    || !$self->can('cf_last_resolved')
+    || !$self->cf_last_resolved)
+  {
     return 0;
   }
 
