@@ -15,7 +15,7 @@ use lib qw(lib ../../lib ../../local/lib/perl5);
 use DateTime;
 use QA::Util;
 use QA::Tests qw(STANDARD_BUG_TESTS PRIVATE_BUG_USER);
-use Test::More tests => 331;
+use Test::More tests => 406;
 my ($config, @clients) = get_rpc_clients();
 
 # These gets populated when we call Bug.add_comment.
@@ -201,3 +201,156 @@ foreach my $rpc (@clients) {
     post_success => \&post_comments
   );
 }
+
+##############################
+# Comment Reaction Tests     #
+##############################
+
+my $reaction_comment = $comments{'public_comment_public_bug'};
+my $private_comment  = $comments{'private_comment_public_bug'};
+my $admin_login      = $config->{admin_user_login};
+my $editbugs_login   = $config->{editbugs_user_login};
+
+# Each entry maps a reaction to the logins expected to have reacted with it.
+sub check_reactions {
+  my ($result, $expected, $rpc) = @_;
+  is_deeply(
+    [sort keys %$result],
+    [sort keys %$expected],
+    $rpc->TYPE . ': got the expected reactions'
+  );
+  foreach my $reaction (sort keys %$expected) {
+    is_deeply(
+      [sort map { $_->{name} } @{$result->{$reaction} || []}],
+      [sort @{$expected->{$reaction}}],
+      $rpc->TYPE . ": users who reacted with $reaction"
+    );
+  }
+}
+
+my @update_reaction_tests = (
+  {
+    args  => {comment_id => $reaction_comment, add => ['+1']},
+    test  => 'Logged-out user cannot add a reaction',
+    error => 'You must log in',
+  },
+  {
+    user     => 'admin',
+    args     => {comment_id => $reaction_comment, add => ['+1', 'tada']},
+    test     => 'Add two reactions',
+    expected => {'+1' => [$admin_login], 'tada' => [$admin_login]},
+  },
+  {
+    user     => 'admin',
+    args     => {comment_id => $reaction_comment, add => ['+1']},
+    test     => 'Adding the same reaction twice is ignored',
+    expected => {'+1' => [$admin_login], 'tada' => [$admin_login]},
+  },
+  {
+    user  => 'admin',
+    args  => {comment_id => $reaction_comment, add => ['happy']},
+    test  => 'An unsupported reaction is rejected',
+    error => 'The comment reaction "happy" is not supported',
+  },
+  {
+    user     => 'admin',
+    args     => {comment_id => $reaction_comment, remove => ['+1']},
+    test     => 'Remove a reaction',
+    expected => {'tada' => [$admin_login]},
+  },
+  {
+    user  => 'unprivileged',
+    args  => {comment_id => $private_comment, add => ['+1']},
+    test  => 'Logged-in user cannot react to a private comment',
+    error => 'is private',
+  },
+);
+
+sub post_reactions {
+  my ($call, $t, $rpc) = @_;
+  check_reactions($call->result, $t->{expected}, $rpc) if $t->{expected};
+}
+
+# Reactions are stored per user, so update them with one interface only.
+$clients[0]->bz_run_tests(
+  tests        => \@update_reaction_tests,
+  method       => 'Bug.update_comment_reactions',
+  post_success => \&post_reactions
+);
+
+my @get_reaction_tests = (
+  {
+    args     => {comment_id => $reaction_comment},
+    test     => 'Logged-out user can get reactions on a public comment',
+    expected => {'tada' => [$admin_login]},
+  },
+  {
+    user  => 'unprivileged',
+    args  => {comment_id => $private_comment},
+    test  => 'Logged-in user cannot get reactions on a private comment',
+    error => 'is private',
+  },
+);
+
+# Bug.get_comment_reactions is not a READ_ONLY method, so JSON-RPC over GET
+# refuses it. Use the XML-RPC and JSON-RPC POST clients only.
+foreach my $rpc (@clients[0, 1]) {
+  $rpc->bz_run_tests(
+    tests        => \@get_reaction_tests,
+    method       => 'Bug.get_comment_reactions',
+    post_success => \&post_reactions
+  );
+}
+
+# Bug.comments returns the reaction counts.
+foreach my $rpc (@clients) {
+  my $call = $rpc->bz_call_success('Bug.comments',
+    {comment_ids => [$reaction_comment]});
+  is_deeply(
+    $call->result->{comments}->{$reaction_comment}->{reactions},
+    {'tada' => 1},
+    $rpc->TYPE . ': Bug.comments returns reaction counts'
+  );
+}
+
+# Restricted commenting: only members of restrict_comments_group may react.
+my $rpc = $clients[0];
+$rpc->bz_log_in('admin');
+$rpc->bz_call_success('Bug.update',
+  {ids => ['public_bug'], restrict_comments => 1},
+  'Restrict commenting on public_bug');
+$rpc->bz_call_success('User.logout');
+
+$rpc->bz_run_tests(
+  tests => [
+    {
+      user  => 'unprivileged',
+      args  => {comment_id => $reaction_comment, add => ['-1']},
+      test  => 'User outside restrict_comments_group cannot react',
+      error => 'You are not allowed to react to comments',
+    },
+    {
+      user     => 'editbugs',
+      args     => {comment_id => $reaction_comment, add => ['-1']},
+      test     => 'User in restrict_comments_group can react',
+      expected => {'-1' => [$editbugs_login], 'tada' => [$admin_login]},
+    },
+    {
+      user     => 'editbugs',
+      args     => {comment_id => $reaction_comment, remove => ['-1']},
+      test     => 'User in restrict_comments_group can remove a reaction',
+      expected => {'tada' => [$admin_login]},
+    },
+  ],
+  method       => 'Bug.update_comment_reactions',
+  post_success => \&post_reactions
+);
+
+$rpc->bz_log_in('admin');
+$rpc->bz_call_success('Bug.update',
+  {ids => ['public_bug'], restrict_comments => 0},
+  'Allow commenting on public_bug again');
+$rpc->bz_call_success('Bug.update_comment_reactions',
+  {comment_id => $reaction_comment, remove => ['tada']},
+  'Remove the remaining test reaction');
+$rpc->bz_call_success('User.logout');
