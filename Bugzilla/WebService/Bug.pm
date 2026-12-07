@@ -1434,7 +1434,8 @@ sub update_comment_reactions {
     ThrowUserError('comment_reaction_closed');
   }
 
-  if ($comment->bug->restrict_comments
+  if ($comment->bug->can('restrict_comments')
+    && $comment->bug->restrict_comments
     && !$user->in_group(Bugzilla->params->{'restrict_comments_group'}))
   {
     ThrowUserError('comment_reaction_restricted');
