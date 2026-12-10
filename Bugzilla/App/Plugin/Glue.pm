@@ -60,6 +60,12 @@ sub register {
       state $better_xff = Bugzilla->has_feature('better_xff');
       Bugzilla->request_cache->{remote_ip} = $better_xff ? $c->forwarded_for : $c->tx->remote_address;
 
+      # Native Mojolicious routes don't have a CGI request environment.
+      Bugzilla->request_cache->{browser_language} = {
+        accept_language => $c->req->headers->header('Accept-Language') // '',
+        cookie          => $c->cookie('LANG'),
+      };
+
       $next->();
     }
   );
