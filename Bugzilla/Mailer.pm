@@ -24,6 +24,7 @@ use Date::Format qw(time2str);
 
 use Email::Address::XS;
 use Email::MIME;
+use Email::MIME::ContentType qw(parse_content_type);
 use Encode qw(encode);
 use Encode::MIME::Header;
 use List::MoreUtils qw(none);
@@ -34,6 +35,27 @@ use Email::Sender::Transport::SMTP;
 use Bugzilla::Sender::Transport::Sendmail;
 use Sys::Hostname;
 use Bugzilla::Version qw(vers_cmp);
+
+# Send text parts generated as us-ascii or UTF-8 in UTF-8, using
+# quoted-printable when they are not 7-bit clean. Other parts are unchanged.
+sub _encode_text_part {
+  my ($part) = @_;
+  return if $part->subparts;
+  my $content_type = $part->content_type || 'text/plain';
+  return unless $content_type =~ m{^text/}i;
+
+  my $charset
+    = parse_content_type($content_type)->{attributes}{charset} || 'us-ascii';
+  return unless $charset =~ /^(?:us-ascii|utf-?8)$/i;
+  my $body = $part->body;
+  if (Bugzilla->params->{'utf8'}) {
+    $part->charset_set('UTF-8');
+    if (utf8::is_utf8($body)) {
+      $part->body_set(encode('UTF-8', $body));
+    }
+  }
+  $part->encoding_set('quoted-printable') unless is_7bit_clean($body);
+}
 
 sub MessageToMTA {
   my ($msg, $send_now) = (@_);
@@ -192,30 +214,7 @@ sub MessageToMTA {
   # Allow for extensions to to drop the bugmail by clearing the 'to' header
   return if $email->header('to') eq '';
 
-  $email->walk_parts(sub {
-    my ($part) = @_;
-    return if $part->parts > 1;    # Top-level
-    my $content_type = $part->content_type || '';
-    $content_type =~ /charset=['"](.+)['"]/;
-
-    # If no charset is defined or is the default us-ascii,
-    # then we encode the email to UTF-8 if Bugzilla has UTF-8 enabled.
-    # XXX - This is a hack to workaround bug 723944.
-    if (!$1 || $1 eq 'us-ascii') {
-      my $body = $part->body;
-      if (Bugzilla->params->{'utf8'}) {
-        $part->charset_set('UTF-8');
-
-        # encoding_set works only with bytes, not with UTF-8 strings.
-        my $raw = $part->body_raw;
-        if (utf8::is_utf8($raw)) {
-          utf8::encode($raw);
-          $part->body_set($raw);
-        }
-      }
-      $part->encoding_set('quoted-printable') if !is_7bit_clean($body);
-    }
-  });
+  $email->walk_parts(\&_encode_text_part);
 
   if ($method eq "Test") {
     my $filename = bz_locations()->{'datadir'} . '/mailer.testfile';
