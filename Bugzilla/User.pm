@@ -622,6 +622,16 @@ sub last_seen_date { $_[0]->{last_seen_date}; }
 sub password_change_required { $_[0]->{password_change_required}; }
 sub password_change_reason   { $_[0]->{password_change_reason}; }
 
+sub my_bugs_url {
+  my ($self) = @_;
+  my $url = Bugzilla->params->{'mybugstemplate'};
+  # Older configurations stored the query separators already escaped for HTML.
+  $url =~ s/&amp;(?=[\w.-]+=)/&/g;
+  my $login = url_quote($self->login);
+  $url =~ s/%userid%/$login/g;
+  return $url;
+}
+
 sub cryptpassword {
   my $self = shift;
 

@@ -503,13 +503,13 @@ my %set_params = (
   maxattachmentsize    => '4096',
   maxusermatches       => '100',
   mostfreqthreshold    => '5',
-  mybugstemplate       => 'buglist.cgi?bug_status=UNCONFIRMED&amp;bug_status=NEW'
-    . '&amp;bug_status=ASSIGNED&amp;bug_status=REOPENED'
-    . '&amp;emailassigned_to1=1&amp;emailreporter1=1'
-    . '&amp;emailtype1=exact&amp;email1=%userid%'
-    . '&amp;field0-0-0=bug_status&amp;type0-0-0=notequals'
-    . '&amp;value0-0-0=UNCONFIRMED&amp;field0-0-1=reporter'
-    . '&amp;type0-0-1=equals&amp;value0-0-1=%userid%',
+  mybugstemplate       => 'buglist.cgi?bug_status=UNCONFIRMED&bug_status=NEW'
+    . '&bug_status=ASSIGNED&bug_status=REOPENED'
+    . '&emailassigned_to1=1&emailreporter1=1'
+    . '&emailtype1=exact&email1=%userid%'
+    . '&field0-0-0=bug_status&type0-0-0=notequals'
+    . '&value0-0-0=UNCONFIRMED&field0-0-1=reporter'
+    . '&type0-0-1=equals&value0-0-1=%userid%',
   quip_list_entry_control        => 'moderated',
   restrict_comments_group        => 'editbugs',
   restrict_comments_enable_group => 'can_restrict_comments',
