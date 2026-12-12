@@ -18,6 +18,10 @@
   [% javascript_urls.push('extensions/BMO/web/js/advanced-search.js') %]
 [% END %]
 
+[% IF template.name == 'pages/user_activity.html.tmpl' %]
+  [% style_urls.push('extensions/BMO/web/styles/reports.css') %]
+[% END %]
+
 [% IF !bodyclasses %]
   [% bodyclasses = [] %]
 [% END %]

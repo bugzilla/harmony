@@ -213,12 +213,7 @@ sub page_before_template {
   my $page = $args->{'page_id'};
   my $vars = $args->{'vars'};
 
-  if ($page eq 'user_activity.html') {
-    require Bugzilla::Extension::BMO::Reports::UserActivity;
-    Bugzilla::Extension::BMO::Reports::UserActivity::report($vars);
-
-  }
-  elsif ($page eq 'triage_reports.html') {
+  if ($page eq 'triage_reports.html') {
     require Bugzilla::Extension::BMO::Reports::Triage;
     Bugzilla::Extension::BMO::Reports::Triage::unconfirmed($vars);
   }
