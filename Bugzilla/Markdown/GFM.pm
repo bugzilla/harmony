@@ -32,8 +32,18 @@ my %OPTIONS = (
   table_prefer_style_attributes => (1 << 15),
 );
 
-my $FFI = FFI::Platypus->new(
-  lib => [grep { not -l $_ } Alien::libcmark_gfm->dynamic_libs],);
+my @libs = grep { not -l $_ } Alien::libcmark_gfm->dynamic_libs;
+if (Alien::libcmark_gfm->install_type eq 'system') {
+  require FFI::CheckLib;
+  # Distribution builds may put the GFM extensions in a separate library
+  # which Alien's dynamic_libs does not list.
+  my %loaded = map { $_ => 1 } @libs;
+  for my $name (qw(cmark-gfm cmark-gfm-extensions)) {
+    my ($path) = FFI::CheckLib::find_lib(lib => $name);
+    push @libs, $path if $path && !$loaded{$path}++;
+  }
+}
+my $FFI = FFI::Platypus->new(lib => \@libs);
 
 $FFI->custom_type(
   markdown_options_t => {
