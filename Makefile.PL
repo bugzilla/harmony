@@ -124,7 +124,7 @@ if ($OSNAME eq 'linux' && -f '/etc/debian_version') {
 my %optional_features = (
   alien_cmark => {
     description => 'Support GitHub-flavored markdown',
-    prereqs     => {runtime => {requires => {'Alien::libcmark_gfm' => '3'},},},
+    prereqs     => {runtime => {requires => {'Alien::libcmark_gfm' => '3', 'FFI::CheckLib' => 0},},},
   },
   argon2 => {
     description => 'Support hashing passwords with Argon2',
