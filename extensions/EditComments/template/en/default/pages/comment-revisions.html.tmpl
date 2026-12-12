@@ -28,7 +28,7 @@
     <header>
       <div class="metadata">
         [% rev_count == 0 ? "Original comment" : "Revision $rev_count" FILTER html %]
-        by [% INCLUDE bug_modal/user.html.tmpl u=a.author %]
+        by [% INCLUDE global/user.html.tmpl who=a.author %]
         on <time datetime="[% a.created_time FILTER html %]">[% a.created_time FILTER time %]</time>
       </div>
       [% IF user.is_edit_comments_admin && a.revised_time %]

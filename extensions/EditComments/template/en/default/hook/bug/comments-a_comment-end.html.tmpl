@@ -1,0 +1,13 @@
+[% IF comment.edit_count %]
+  <a href="[% basepath FILTER html %]page.cgi?id=comment-revisions.html&amp;bug_id=[% bug.id FILTER uri %]&amp;comment_id=[% comment.id FILTER uri %]">Revision history</a>
+[% END %]
+[% IF mode == "edit" && comment.is_editable_by(user) &&
+      (comment.type == constants.CMT_NORMAL || comment.type == constants.CMT_DUPE_OF ||
+       comment.type == constants.CMT_ATTACHMENT_CREATED || comment.type == constants.CMT_ATTACHMENT_UPDATED) %]
+  <details class="classic-comment-editor">
+    <summary>Edit comment</summary>
+    <textarea form="changeform" rows="6" cols="72" aria-label="Edit comment"
+              data-field-name="edit_comment_textarea_[% comment.id FILTER html %]">[% comment.body FILTER html %]</textarea>
+    <p>Save Changes to apply this edit.</p>
+  </details>
+[% END %]
