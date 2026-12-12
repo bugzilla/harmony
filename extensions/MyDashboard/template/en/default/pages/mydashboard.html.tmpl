@@ -167,8 +167,8 @@
           <a href="[% basepath FILTER none %]userprefs.cgi?tab=saved-searches">Edit</a>
         </header>
         <ul>
-          [% IF user.showmybugslink %][% filtered_username = user.login FILTER uri %]
-            <li><a href="[% basepath FILTER none %][% Param('mybugstemplate').replace('%userid%', filtered_username) %]">
+          [% IF user.showmybugslink %]
+            <li><a href="[% basepath FILTER none %][% user.my_bugs_url FILTER html %]">
                 My [% terms.Bugs %]</a></li>
           [% END %]
           [% FOREACH q = user.queries %][% IF q.link_in_footer %]

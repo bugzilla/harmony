@@ -37,7 +37,7 @@ sub get_param_list {
       name => 'mybugstemplate',
       type => 't',
       default =>
-        'buglist.cgi?resolution=---&amp;emailassigned_to1=1&amp;emailreporter1=1&amp;emailtype1=exact&amp;email1=%userid%'
+        'buglist.cgi?resolution=---&emailassigned_to1=1&emailreporter1=1&emailtype1=exact&email1=%userid%'
     },
 
     {

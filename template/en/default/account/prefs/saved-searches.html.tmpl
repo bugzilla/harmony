@@ -75,8 +75,8 @@
     <tr>
       <td>My [% terms.Bugs %]</td>
       <td>
-        [% filtered_username = user.login FILTER uri %]
-        <a href="[% basepath FILTER none %][% Param('mybugstemplate').replace('%userid%', filtered_username) %]">Run</a>
+
+        <a href="[% basepath FILTER none %][% user.my_bugs_url FILTER html %]">Run</a>
       </td>
       <td>
         &nbsp;

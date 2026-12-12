@@ -53,9 +53,9 @@
 
   [%# *** Saved Searches *** %]
   [% IF user.showmybugslink %]
-    [% user_login = user.login FILTER uri %]
+
     <link rel="Saved&nbsp;Searches" title="My [% terms.Bugs %]"
-          href="[% basepath FILTER none %][% Param('mybugstemplate').replace('%userid%', user_login) %]">
+          href="[% basepath FILTER none %][% user.my_bugs_url FILTER html %]">
   [% END %]
 
   [% FOREACH q = user.queries_subscribed %]
