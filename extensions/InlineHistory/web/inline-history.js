@@ -20,8 +20,9 @@ var inline_history = {
     var comments = Dom.getElementsByClassName("bz_comment", 'div', 'comments');
     for (var i = 1, il = comments.length; i < il; i++) {
       // remove 'has been marked as a duplicate of this bug' comments
-      var textDiv = Dom.getElementsByClassName('bz_comment_text', 'pre', comments[i]);
-      if (textDiv) {
+      // Markdown comments are rendered in a div, plain text in a pre.
+      var textDiv = Dom.getElementsByClassName('bz_comment_text', null, comments[i]);
+      if (textDiv.length) {
         var match = reDuplicate.exec(textDiv[0].textContent || textDiv[0].innerText);
         if (match) {
           // grab the comment and bug number from the element
