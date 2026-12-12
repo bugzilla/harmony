@@ -380,9 +380,11 @@
             </div>
           </li>
           <li role="separator"></li>
-          <li role="presentation">
-            <a href="[% basepath FILTER none %]user_profile?user_id=[% user.id FILTER none %]" role="menuitem" tabindex="-1">My Profile</a>
-          </li>
+          [% IF Bugzilla.has_extension('UserProfile') %]
+            <li role="presentation">
+              <a href="[% basepath FILTER none %]user_profile?user_id=[% user.id FILTER none %]" role="menuitem" tabindex="-1">My Profile</a>
+            </li>
+          [% END %]
           <li role="presentation">
             <a href="[% basepath FILTER none %]page.cgi?id=user_activity.html&amp;action=run&amp;who=[% user.login FILTER uri %]" role="menuitem"
                tabindex="-1">My Activity</a>
