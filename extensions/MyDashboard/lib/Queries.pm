@@ -159,13 +159,15 @@ sub QUERY_DEFS {
         o6 => "equals",
         f6 => "cc",
         v6 => $user->login,
-        f7 => "bug_mentor",
-        o7 => "equals",
-        v7 => $user->login,
+        (Bugzilla::Bug->can("bug_mentor")
+          ? (f7 => "bug_mentor", o7 => "equals", v7 => $user->login) : ()),
         f9 => "CP",
       },
     },
   );
+
+  @query_defs = grep { $_->{name} ne 'mentorbugs' } @query_defs
+    unless Bugzilla::Bug->can('bug_mentor');
 
   if (Bugzilla->params->{'useqacontact'}) {
     push(
