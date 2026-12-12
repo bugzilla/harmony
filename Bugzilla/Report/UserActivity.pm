@@ -5,12 +5,14 @@
 # This Source Code Form is "Incompatible With Secondary Licenses", as
 # defined by the Mozilla Public License, v. 2.0.
 
-package Bugzilla::Extension::BMO::Reports::UserActivity;
+package Bugzilla::Report::UserActivity;
 
 use 5.14.0;
 use strict;
 use warnings;
 
+use Bugzilla::Attachment;
+use Bugzilla::Comment;
 use Bugzilla::Error;
 use Bugzilla::User;
 use Bugzilla::Util qw(trim);
@@ -55,8 +57,7 @@ sub report {
     my ($activity_joins,      $activity_where)      = ('', '');
     my ($attachments_joins,   $attachments_where)   = ('', '');
     my ($tags_activity_joins, $tags_activity_where) = ('', '');
-    if (Bugzilla->params->{"insidergroup"}
-      && !Bugzilla->user->in_group(Bugzilla->params->{'insidergroup'}))
+    if (!Bugzilla->user->is_insider)
     {
       $activity_joins = "LEFT JOIN attachments
                        ON attachments.attach_id = bugs_activity.attach_id";
@@ -128,8 +129,8 @@ sub report {
         INNER JOIN profiles
                 ON profiles.userid = bugs_activity.who
              WHERE profiles.login_name IN ($who_bits)
-                   AND CONVERT_TZ(bugs_activity.bug_when, 'UTC', 'America/Los_Angeles') >= ?
-                   AND CONVERT_TZ(bugs_activity.bug_when, 'UTC', 'America/Los_Angeles') <= ?
+                   AND bugs_activity.bug_when >= ?
+                   AND bugs_activity.bug_when <= ?
                    $activity_where
 
         UNION ALL
@@ -152,8 +153,8 @@ sub report {
         INNER JOIN profiles
                 ON profiles.userid = longdescs_tags_activity.who
              WHERE profiles.login_name IN ($who_bits)
-                   AND CONVERT_TZ(longdescs_tags_activity.bug_when, 'UTC', 'America/Los_Angeles') >= ?
-                   AND CONVERT_TZ(longdescs_tags_activity.bug_when, 'UTC', 'America/Los_Angeles') <= ?
+                   AND longdescs_tags_activity.bug_when >= ?
+                   AND longdescs_tags_activity.bug_when <= ?
                   $tags_activity_where
 
         UNION ALL
@@ -173,8 +174,8 @@ sub report {
         INNER JOIN profiles
                 ON profiles.userid = bugs.reporter
              WHERE profiles.login_name IN ($who_bits)
-                   AND CONVERT_TZ(bugs.creation_ts, 'UTC', 'America/Los_Angeles') >= ?
-                   AND CONVERT_TZ(bugs.creation_ts, 'UTC', 'America/Los_Angeles') <= ?
+                   AND bugs.creation_ts >= ?
+                   AND bugs.creation_ts <= ?
 
         UNION ALL
 
@@ -194,8 +195,8 @@ sub report {
         INNER JOIN profiles
                 ON profiles.userid = longdescs.who
              WHERE profiles.login_name IN ($who_bits)
-                   AND CONVERT_TZ(longdescs.bug_when, 'UTC', 'America/Los_Angeles') >= ?
-                   AND CONVERT_TZ(longdescs.bug_when, 'UTC', 'America/Los_Angeles') <= ?
+                   AND longdescs.bug_when >= ?
+                   AND longdescs.bug_when <= ?
                    $comment_filter
 
         UNION ALL
@@ -216,8 +217,8 @@ sub report {
         INNER JOIN profiles
                 ON profiles.userid = attachments.submitter_id
              WHERE profiles.login_name IN ($who_bits)
-                   AND CONVERT_TZ(attachments.creation_ts, 'UTC', 'America/Los_Angeles') >= ?
-                   AND CONVERT_TZ(attachments.creation_ts, 'UTC', 'America/Los_Angeles') <= ?
+                   AND attachments.creation_ts >= ?
+                   AND attachments.creation_ts <= ?
                    $attachments_where
 
           ORDER BY $order ";
@@ -305,6 +306,8 @@ sub report {
 
         if ($comment_id) {
           $change{'comment'} = Bugzilla::Comment->new($comment_id);
+          next unless $change{'comment'};
+          next if $change{'comment'}->is_private && !Bugzilla->user->is_insider;
           next if $change{'comment'}->count == 0;
         }
 
