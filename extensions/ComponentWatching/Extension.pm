@@ -383,7 +383,7 @@ sub bugmail_recipients {
   my $sth = $dbh->prepare("
         SELECT user_id
           FROM component_watch
-         WHERE ((product_id = ? OR product_id = ?) AND component_id IS NULL)
+         WHERE ((product_id = ? OR product_id = ?) AND component_id IS NULL AND component_prefix IS NULL)
                OR (component_id = ? OR component_id = ?)
         UNION
         SELECT user_id
@@ -533,7 +533,7 @@ sub _addProductWatch {
   my $sth = $dbh->prepare("
         SELECT 1
           FROM component_watch
-         WHERE user_id = ? AND product_id = ? AND component_id IS NULL
+         WHERE user_id = ? AND product_id = ? AND component_id IS NULL AND component_prefix IS NULL
     ");
   $sth->execute($user->id, $product->id);
   return if $sth->fetchrow_array;
@@ -561,7 +561,7 @@ sub _addComponentWatch {
         SELECT 1
           FROM component_watch
          WHERE user_id = ?
-               AND (component_id = ?  OR (product_id = ? AND component_id IS NULL))
+               AND (component_id = ?  OR (product_id = ? AND component_id IS NULL AND component_prefix IS NULL))
     ");
   $sth->execute($user->id, $component->id, $component->product_id);
   return if $sth->fetchrow_array;
@@ -585,7 +585,7 @@ sub _addPrefixWatch {
          WHERE user_id = ?
                AND (
                    (product_id = ? AND component_prefix = ?)
-                   OR (product_id = ? AND component_id IS NULL)
+                   OR (product_id = ? AND component_id IS NULL AND component_prefix IS NULL)
                )
     ");
   $sth->execute($user->id, $product->id, $prefix, $product->id);
