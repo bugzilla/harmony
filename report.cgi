@@ -57,8 +57,8 @@ if (!($col_field || $row_field || $tbl_field)) {
   ThrowUserError("no_axes_defined");
 }
 
-my $width  = $cgi->param('width');
-my $height = $cgi->param('height');
+my $width  = $cgi->param('width') // 600;
+my $height = $cgi->param('height') // 350;
 
 if (defined($width)) {
   (detaint_natural($width) && $width > 0) || ThrowCodeError("invalid_dimensions");

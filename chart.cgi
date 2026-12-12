@@ -278,8 +278,8 @@ sub assertCanCreate {
 }
 
 sub validateWidthAndHeight {
-  $vars->{'width'}  = $cgi->param('width');
-  $vars->{'height'} = $cgi->param('height');
+  $vars->{'width'}  = $cgi->param('width') // 600;
+  $vars->{'height'} = $cgi->param('height') // 350;
 
   if (defined($vars->{'width'})) {
     (detaint_natural($vars->{'width'}) && $vars->{'width'} > 0)
