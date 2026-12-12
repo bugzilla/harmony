@@ -23,6 +23,7 @@ use Bugzilla::Search::Recent;
 
 use File::Basename;
 use URI;
+use URI::Escape qw(uri_escape_utf8);
 
 BEGIN {
   if (ON_WINDOWS) {
@@ -658,10 +659,14 @@ sub set_dated_content_disp {
   my $filename = "$prefix-$date.$ext";
 
   $filename =~ s/\s/_/g;     # Remove whitespace to avoid HTTP header tampering
-  $filename =~ s/\\/_/g;     # Remove backslashes as well
-  $filename =~ s/"/\\"/g;    # escape quotes
-
-  my $disposition = "$type; filename=\"$filename\"";
+  $filename =~ s/[\\\x00-\x1f\x7f]/_/g;
+  my $fallback = $filename;
+  $fallback =~ s/[^\x20-\x7e]/_/g;
+  my $extended = $fallback ne $filename
+    ? "; filename*=UTF-8''" . uri_escape_utf8($filename)
+    : '';
+  $fallback =~ s/"/\\"/g;
+  my $disposition = qq{$type; filename="$fallback"$extended};
 
   $self->{'_content_disp'} = $disposition;
 }
