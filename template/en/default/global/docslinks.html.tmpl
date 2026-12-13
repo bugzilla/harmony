@@ -45,8 +45,7 @@
 [% BLOCK docslinkslist %]
   [% FOREACH docslink = docstype.keys %]
     <li>
-      <a href="[% docs_urlbase FILTER html %]
-               [% docslink FILTER none %]">[% docstype.$docslink FILTER html %]</a>
+      <a href="[% docs_urlbase FILTER html %][% docslink FILTER html %]">[% docstype.$docslink FILTER html %]</a>
     </li>
   [% END %]
 [% END %]
