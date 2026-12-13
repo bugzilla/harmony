@@ -17,7 +17,7 @@ use base qw(Template::Provider);
 use File::Find ();
 use Cwd        ();
 use File::Spec;
-use Template::Constants qw( STATUS_ERROR );
+use Template::Constants qw( STATUS_DECLINED STATUS_ERROR );
 use Template::Document;
 use Template::Config;
 
@@ -72,7 +72,7 @@ sub fetch {
   }
 
   if (not $file) {
-    return ("cannot find file - $name ($file)", STATUS_ERROR);
+    return (undef, STATUS_DECLINED);
   }
 
   if ($self->{_BZ_CACHE}{$file}) {

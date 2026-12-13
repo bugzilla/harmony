@@ -93,7 +93,7 @@ sub _include_path {
 
 sub get_format {
   my $self = shift;
-  my ($template, $format, $ctype) = @_;
+  my ($template, $format, $ctype, $optional) = @_;
 
   $ctype  ||= 'html';
   $format ||= '';
@@ -115,6 +115,7 @@ sub get_format {
   # Even if it is wrong, any sort of error is going to cause a failure
   # eventually, so the only issue would be an incorrect error message
   if ($@ && $@->info =~ /: not found$/) {
+    return undef if $optional;
     ThrowUserError('format_not_found', {'format' => $format, 'ctype' => $ctype});
   }
 
