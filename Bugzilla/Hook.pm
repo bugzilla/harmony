@@ -1028,9 +1028,7 @@ Params:
 
 =item C<perms> - Permissions to be set on the htaccess file.
 
-=item C<contents> - Contents of the htaccess file. It can be set manually or
-use L<HT_DEFAULT_DENY> defined in L<Bugzilla::Install::Filesystem> to deny all
-by default.
+=item C<contents> - Contents of the htaccess file.
 
 =back
 

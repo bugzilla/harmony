@@ -240,7 +240,7 @@ The name (identifier) of the bucket.
 
 =item account
 
-The L<S3::Amazon> object (representing the S3 account) this
+The L<Bugzilla::S3> object (representing the S3 account) this
 bucket is associated with.
 
 =back
@@ -249,7 +249,7 @@ NOTE: This method does not check if a bucket actually
 exists. It simply instantiates the bucket.
 
 Typically a developer will not call this method directly,
-but work through the interface in L<S3::Amazon> that will
+but work through the interface in L<Bugzilla::S3> that will
 handle their creation.
 
 =head2 add_key
