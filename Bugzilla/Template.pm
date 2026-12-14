@@ -18,6 +18,7 @@ use Bugzilla::Bug;
 use Bugzilla::Constants;
 use Bugzilla::Hook;
 use Bugzilla::Install::Requirements;
+use Bugzilla::Template::Provider;
 use Bugzilla::Install::Util qw(install_string template_include_path
   include_languages);
 use Bugzilla::Keyword;
@@ -1104,7 +1105,7 @@ sub create {
   my $provider_class
     = $opts{preload}
     ? 'Bugzilla::Template::PreloadProvider'
-    : 'Template::Provider';
+    : 'Bugzilla::Template::Provider';
 
   # Use a per-process provider to cache compiled templates in memory across
   # requests.
