@@ -239,6 +239,18 @@ sub _wanted_to_actual_languages {
     push(@actual, @found) if @found;
   }
 
+  # Only try parent locales after all explicit preferences have missed.
+  # For example, fr-CH, en must still select an installed en before fr.
+  if (!@actual) {
+    PREFERENCE: foreach my $requested (@$wanted) {
+      my $parent = $requested;
+      while ($parent =~ s/-[^-]+$//) {
+        @actual = grep { lc($_) eq lc($parent) } @$supported;
+        last PREFERENCE if @actual;
+      }
+    }
+  }
+
   # We always include English at the bottom if it's not there, even if
   # it wasn't selected by the user.
   if (!grep($_ eq 'en', @actual)) {
