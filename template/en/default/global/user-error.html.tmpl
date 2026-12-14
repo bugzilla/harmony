@@ -1529,6 +1529,10 @@
     [% title = "Password Required" %]
     You must enter your current password to change your email address.
 
+  [% ELSIF error == "page_not_found" %]
+    [% title = "Page Not Found" %]
+    The page '[% page_id FILTER html %]' does not exist.
+
   [% ELSIF error == "password_change_requests_not_allowed" %]
     [% title = "Password Change Requests Not Allowed" %]
     The system is not configured to allow password change requests.

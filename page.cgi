@@ -52,29 +52,35 @@ Bugzilla->login();
 my $cgi      = Bugzilla->cgi;
 my $template = Bugzilla->template;
 
+# Render the usual error page with a 404 status. The objects are looked up
+# here, not captured, because a named sub would keep those of the first request.
+sub page_not_found {
+  my ($page_id) = @_;
+  my $template = Bugzilla->template;
+  print Bugzilla->cgi->header(-status => '404 Not Found', -type => 'text/html');
+  $template->process('global/user-error.html.tmpl',
+    {error => 'page_not_found', page_id => $page_id})
+    || ThrowTemplateError($template->error());
+  exit;
+}
+
 my $id = $cgi->param('id');
 if ($id) {
 
   # Be careful not to allow directory traversal.
-  if ($id =~ /\.\./) {
-
-    # two dots in a row is bad
-    ThrowCodeError("bad_page_cgi_id", {"page_id" => $id});
-  }
-
-  # Split into name and ctype.
-  $id =~ /^([\w\-\/\.]+)\.(\w+)$/;
-  if (!$2) {
-
-    # if this regexp fails to match completely, something bad came in
-    ThrowCodeError("bad_page_cgi_id", {"page_id" => $id});
+  my ($page, $type) = $id =~ /\A([\w\-\/.]+)\.(\w+)\z/;
+  if (!$page || $id =~ /\.\./) {
+    page_not_found($id);
   }
 
   my %vars = (quicksearch_field_names => \&quicksearch_field_names,);
   Bugzilla::Hook::process('page_before_template',
     {page_id => $id, vars => \%vars});
 
-  my $format = $template->get_format("pages/$1", undef, $2);
+  my $format = $template->get_format("pages/$page", undef, $type, 1);
+  unless ($format) {
+    page_not_found($id);
+  }
 
   $cgi->param('id', $id);
 
