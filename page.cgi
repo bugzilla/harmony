@@ -71,6 +71,10 @@ if ($id) {
   }
 
   my %vars = (quicksearch_field_names => \&quicksearch_field_names,);
+  if ($id eq 'user_activity.html') {
+    require Bugzilla::Report::UserActivity;
+    Bugzilla::Report::UserActivity::report(\%vars);
+  }
   Bugzilla::Hook::process('page_before_template',
     {page_id => $id, vars => \%vars});
 
