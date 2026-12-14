@@ -79,6 +79,24 @@ HTML
 
 is($parser->render_html($table_markdown), $table_html, 'Table extension');
 
+my %fence_language = (
+  'c#'  => 'csharp',
+  cs    => 'csharp',
+  sh    => 'bash',
+  bat   => 'batch',
+  cmd   => 'batch',
+  bash  => 'bash',
+  shell => 'shell',
+);
+foreach my $label (sort keys %fence_language) {
+  my $html = $parser->render_html("```$label\necho\n```");
+  is(
+    Mojo::DOM->new($html)->at('code')->attr('class'),
+    "language-$fence_language{$label}",
+    "Fence label $label selects a grammar"
+  );
+}
+
 my $angle_link =  $parser->render_html("<https://searchfox.org/mozilla-central/rev/76fe4bb385348d3f45bbebcf69ba8c7283dfcec7/mobile/android/base/java/org/mozilla/gecko/toolbar/SecurityModeUtil.java#101>");
 my $angle_link_dom = Mojo::DOM->new($angle_link);
 my $ahref = $angle_link_dom->at('a[href]');

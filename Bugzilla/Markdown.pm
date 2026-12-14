@@ -41,6 +41,16 @@ sub _build_markdown_parser {
 }
 
 my $MARKDOWN_OFF = quotemeta '#[markdown(off)]';
+
+# Fence labels that Prism does not register as language names.
+my %CODE_LANGUAGE_ALIASES = (
+  'c#' => 'csharp',
+  cs   => 'csharp',
+  sh   => 'bash',
+  bat  => 'batch',
+  cmd  => 'batch',
+);
+
 sub render_html {
   my ($self, $markdown, $bug, $comment, $user) = @_;
   my $parser = $self->markdown_parser;
@@ -80,6 +90,12 @@ sub render_html {
   $dom->find(join(', ', @bad_tags))->map('remove');
 
   $dom->find("a[href]")->grep(\&_is_external_link)->map(attr => rel => 'nofollow');
+  $dom->find('code[class^="language-"]')->each(sub {
+    my $code = shift;
+    my ($language) = $code->attr('class') =~ /\Alanguage-(\S+)/;
+    my $alias      = $CODE_LANGUAGE_ALIASES{lc $language} or return;
+    $code->attr(class => "language-$alias");
+  });
   $dom->find(join ', ', @valid_text_parent_tags)->map(sub {
     my $node = shift;
     $node->descendant_nodes->map(sub {
