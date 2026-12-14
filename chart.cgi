@@ -278,26 +278,19 @@ sub assertCanCreate {
 }
 
 sub validateWidthAndHeight {
-  $vars->{'width'}  = $cgi->param('width');
-  $vars->{'height'} = $cgi->param('height');
+  $vars->{'width'}  = $cgi->param('width') // 600;
+  $vars->{'height'} = $cgi->param('height') // 350;
 
-  if (defined($vars->{'width'})) {
-    (detaint_natural($vars->{'width'}) && $vars->{'width'} > 0)
-      || ThrowCodeError("invalid_dimensions");
-  }
-
-  if (defined($vars->{'height'})) {
-    (detaint_natural($vars->{'height'}) && $vars->{'height'} > 0)
-      || ThrowCodeError("invalid_dimensions");
-  }
+  (detaint_natural($vars->{'width'}) && $vars->{'width'} > 0)
+    || ThrowCodeError("invalid_dimensions");
+  (detaint_natural($vars->{'height'}) && $vars->{'height'} > 0)
+    || ThrowCodeError("invalid_dimensions");
 
   # The equivalent of 2000 square seems like a very reasonable maximum size.
   # This is merely meant to prevent accidental or deliberate DOS, and should
   # have no effect in practice.
-  if ($vars->{'width'} && $vars->{'height'}) {
-    (($vars->{'width'} * $vars->{'height'}) <= 4000000)
-      || ThrowUserError("chart_too_large");
-  }
+  (($vars->{'width'} * $vars->{'height'}) <= 4000000)
+    || ThrowUserError("chart_too_large");
 }
 
 sub edit {

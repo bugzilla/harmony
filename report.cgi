@@ -57,18 +57,13 @@ if (!($col_field || $row_field || $tbl_field)) {
   ThrowUserError("no_axes_defined");
 }
 
-my $width  = $cgi->param('width');
-my $height = $cgi->param('height');
+my $width  = $cgi->param('width') // 600;
+my $height = $cgi->param('height') // 350;
 
-if (defined($width)) {
-  (detaint_natural($width) && $width > 0) || ThrowCodeError("invalid_dimensions");
-  $width <= 2000 || ThrowUserError("chart_too_large");
-}
-
-if (defined($height)) {
-  (detaint_natural($height) && $height > 0)
-    || ThrowCodeError("invalid_dimensions");
-  $height <= 2000 || ThrowUserError("chart_too_large");
+# The loop variable is an alias, so detainting applies to $width and $height.
+foreach my $size ($width, $height) {
+  ThrowCodeError("invalid_dimensions") unless detaint_natural($size) && $size > 0;
+  ThrowUserError("chart_too_large") if $size > 2000;
 }
 
 my $formatparam = $cgi->param('format') || '';
