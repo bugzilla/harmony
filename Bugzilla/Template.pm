@@ -238,9 +238,23 @@ sub quoteUrls {
   # we have to do this in one pattern, and so this is semi-messy.
   # Also, we can't use $bug_re?$comment_re? because that will match the
   # empty string
-  my $bug_word   = template_var('terms')->{bug};
-  my $bug_re     = qr/\Q$bug_word\E$s*\#?$s*((?a:\d+))/i;
-  my $comment_re = qr/comment$s*\#?$s*((?a:\d+))/i;
+  # The labels depend only on the installed language templates, so build
+  # them once per process rather than loading every language per request.
+  my $labels = Bugzilla->process_cache->{comment_reference_labels} ||= do {
+    my %bugs     = (bug     => 1);
+    my %comments = (comment => 1);
+    for my $lang (@{Bugzilla->languages}) {
+      my $terms = template_var('terms', $lang);
+      $bugs{$terms->{bug}}         = 1 if $terms->{bug};
+      $comments{$terms->{comment}} = 1 if $terms->{comment};
+    }
+    my $alternatives = sub {
+      join '|', map {quotemeta} sort keys %{$_[0]};
+    };
+    [$alternatives->(\%bugs), $alternatives->(\%comments)];
+  };
+  my $bug_re     = qr/(?:$labels->[0])$s*\#?$s*((?a:\d+))/i;
+  my $comment_re = qr/(?:$labels->[1])$s*\#?$s*((?a:\d+))/i;
   $text =~ s~\b($bug_re(?:$s*,?$s*$comment_re)?|$comment_re)
               ~ # We have several choices. $1 here is the link, and $2-4 are set
                 # depending on which part matched
