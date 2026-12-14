@@ -10,6 +10,8 @@
   RETURN UNLESS bug.defined;
   RETURN UNLESS user.can_edit_comments();
 
+  javascript_urls.push('extensions/EditComments/web/js/comment-format.js') IF Param('use_markdown');
+
   # Expose strings used in JavaScript
   js_BUGZILLA.string.InlineCommentEditor = {
     cancel => 'Cancel',

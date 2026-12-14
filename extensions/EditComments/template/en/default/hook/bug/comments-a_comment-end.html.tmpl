@@ -18,4 +18,5 @@
               data-field-name="edit_comment_textarea_[% comment.id FILTER html %]">[% comment.body FILTER html %]</textarea>
     <p>Save Changes to apply this edit.</p>
   </details>
+  [% INCLUDE 'editcomments/format-control.html.tmpl' %]
 [% END %]

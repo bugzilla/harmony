@@ -55,7 +55,22 @@
   [% rev_count = rev_count + 1 %]
 [% END %]
 
-[% IF !comment.activity.size %]
+[% IF format_changes.size %]
+  <h3>Comment format changes</h3>
+  <ul>
+    [% FOREACH change = format_changes %]
+      <li><time>[% change.change_when FILTER time %]</time> ·
+        [% IF Bugzilla.has_extension('BugModal') %]
+          [% INCLUDE bug_modal/user.html.tmpl u=change.author %]
+        [% ELSE %]
+          [% INCLUDE global/user.html.tmpl who=change.author %]
+        [% END %] ·
+        [% change.is_markdown ? "Plain text → Markdown" : "Markdown → Plain text" %]</li>
+    [% END %]
+  </ul>
+[% END %]
+
+[% IF !comment.activity.size && !format_changes.size %]
   <p><em>No changes have been made to this comment.</em></p>
 [% END %]
 

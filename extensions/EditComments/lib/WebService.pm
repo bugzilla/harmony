@@ -145,8 +145,7 @@ sub update_comment {
     count => $self->type(
       'int',
       $dbh->selectrow_array(
-        'SELECT COUNT(*) FROM longdescs_activity
-                                                           WHERE comment_id = ?',
+        'SELECT edit_count FROM longdescs WHERE comment_id = ?',
         undef, ($comment_id)
       )
     ),

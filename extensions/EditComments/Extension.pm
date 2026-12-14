@@ -14,6 +14,7 @@ use warnings;
 use base qw(Bugzilla::Extension);
 
 use Bugzilla::Bug;
+use Bugzilla::Constants;
 use Bugzilla::Util;
 use Bugzilla::Error;
 use Bugzilla::Config::Common;
@@ -51,6 +52,25 @@ sub db_schema_abstract_schema {
       longdescs_activity_change_when_idx            => ['change_when'],
       longdescs_activity_comment_id_change_when_idx => [qw(comment_id change_when)],
     ],
+  };
+  $schema->{comment_format_activity} = {
+    FIELDS => [
+      id         => {TYPE => 'MEDIUMSERIAL', PRIMARYKEY => 1, NOTNULL => 1},
+      comment_id => {
+        TYPE       => 'INT',
+        NOTNULL    => 1,
+        REFERENCES =>
+          {TABLE => 'longdescs', COLUMN => 'comment_id', DELETE => 'CASCADE'}
+      },
+      who => {
+        TYPE       => 'INT3',
+        NOTNULL    => 1,
+        REFERENCES => {TABLE => 'profiles', COLUMN => 'userid', DELETE => 'CASCADE'}
+      },
+      change_when => {TYPE => 'DATETIME', NOTNULL => 1},
+      is_markdown => {TYPE => 'BOOLEAN',  NOTNULL => 1},
+    ],
+    INDEXES => [comment_format_activity_comment_id_idx => ['comment_id']],
   };
 }
 
@@ -90,6 +110,14 @@ sub page_before_template {
 
   $vars->{'bug'}     = $bug;
   $vars->{'comment'} = $comment;
+  my $formats = Bugzilla->dbh->selectall_arrayref(
+    'SELECT who, change_when, is_markdown FROM comment_format_activity
+      WHERE comment_id = ? ORDER BY id', {Slice => {}}, $comment_id
+  );
+  my %authors = map { $_->id => $_ }
+    @{Bugzilla::User->new_from_list([map { $_->{who} } @$formats])};
+  $_->{author}            = $authors{$_->{who}} for @$formats;
+  $vars->{format_changes} = $formats;
 }
 
 ##################
@@ -246,6 +274,38 @@ sub bug_end_of_update {
   my $params    = Bugzilla->input_params;
   my $dbh       = Bugzilla->dbh;
 
+  # process_bug wraps this hook in the bug update transaction. Only changed
+  # controls submit a value, so saving an unrelated field preserves the mode.
+  # Like a text edit, a format change alters neither the bug change time nor
+  # sends bugmail; it is recorded in the comment revision history.
+  if (Bugzilla->params->{use_markdown}) {
+    foreach my $param (keys %$params) {
+      next unless $param =~ /\Aedit_comment_format_(\d+)\z/a;
+      my $id   = $1;
+      my $mode = $params->{$param};
+      next unless defined $mode && $mode =~ /\A[01]\z/;
+      my ($comment) = grep { $_->id == $id } @{$bug->comments};
+      next unless $comment && $comment->is_editable_by($user);
+      next if $comment->is_private && !$user->is_insider;
+      next
+        unless grep { $comment->type == $_ }
+        (CMT_NORMAL, CMT_DUPE_OF, CMT_ATTACHMENT_CREATED, CMT_ATTACHMENT_UPDATED);
+
+      my $changed = $dbh->do(
+        'UPDATE longdescs SET is_markdown = ?, edit_count = COALESCE(edit_count, 0) + 1
+          WHERE comment_id = ? AND COALESCE(is_markdown, 0) <> ?', undef, $mode, $id,
+        $mode
+      );
+      next unless $changed > 0;
+      $timestamp ||= $dbh->selectrow_array('SELECT NOW()');
+      $dbh->do(
+        'INSERT INTO comment_format_activity (comment_id, who, change_when, is_markdown)
+          VALUES (?, ?, ?, ?)', undef, $id, $user->id, $timestamp, $mode
+      );
+      Bugzilla->memcached->clear({table => 'longdescs', id => $id});
+    }
+  }
+
   my $updated = 0;
   foreach my $param (grep(/^edit_comment_textarea_/, keys %$params)) {
     my ($comment_id) = $param =~ /edit_comment_textarea_(\d+)$/a;
@@ -377,6 +437,7 @@ sub db_sanitize {
   my $dbh = Bugzilla->dbh;
   print "Deleting edited comment histories...\n";
   $dbh->do("DELETE FROM longdescs_activity");
+  $dbh->do("DELETE FROM comment_format_activity");
   $dbh->do("UPDATE longdescs SET edit_count=0");
 }
 
