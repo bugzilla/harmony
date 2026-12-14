@@ -29,10 +29,11 @@ sub _build_markdown_parser {
     require Bugzilla::Markdown::GFM;
     require Bugzilla::Markdown::GFM::Parser;
     return Bugzilla::Markdown::GFM::Parser->new({
-      hardbreaks    => 1,
-      validate_utf8 => 1,
-      safe          => 1,
-      extensions    => [qw( autolink tagfilter table strikethrough )],
+      hardbreaks                 => 1,
+      validate_utf8              => 1,
+      safe                       => 1,
+      strikethrough_double_tilde => 1,
+      extensions                 => [qw( autolink tagfilter table strikethrough )],
     });
   }
   else {

@@ -54,6 +54,11 @@ is(
   'Strikethrough extension'
 );
 
+my $paths_text = 'Open "~/first" and "~/second".';
+my $paths      = Mojo::DOM->new($parser->render_html($paths_text));
+is($paths->at('p')->all_text, $paths_text, 'Keep literal home paths');
+ok(!$paths->at('del'), 'Single tildes do not strike out paths');
+
 my $table_markdown = <<'MARKDOWN';
 | Col1 | Col2 |
 | ---- |:----:|
