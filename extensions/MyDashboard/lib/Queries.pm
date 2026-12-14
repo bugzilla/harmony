@@ -186,9 +186,7 @@ sub QUERY_DEFS {
   }
 
   if ($user->showmybugslink) {
-    my $query = Bugzilla->params->{mybugstemplate};
-    my $login = $user->login;
-    $query =~ s/%userid%/$login/;
+    my $query = $user->my_bugs_url;
     $query =~ s/^buglist.cgi\?//;
     push(@query_defs,
       {name => 'mybugs', heading => "My Bugs", saved => 1, params => $query,});

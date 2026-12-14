@@ -40,6 +40,20 @@ my $vars     = {};
 # is turned 'on'.
 my $user = Bugzilla->login();
 
+# Bookmarks created from a double-escaped My Bugs link have literal
+# "amp;" in the email filter names. Restore only these search parameters.
+sub restore_my_bugs_filters {
+  my ($params) = @_;
+  foreach my $name (qw(emailassigned_to1 emailreporter1 emailtype1 email1)) {
+    my $legacy = "amp;$name";
+    next unless defined $params->param($legacy);
+    $params->param($name, scalar $params->param($legacy))
+      unless defined $params->param($name);
+    $params->delete($legacy);
+  }
+}
+
+restore_my_bugs_filters($cgi);
 $cgi->redirect_search_url();
 use Bugzilla::Logging;
 DEBUG("After the redirect.");
@@ -337,6 +351,7 @@ if ($cmdtype eq "dorem") {
       $vars->{'search_id'}  = $query_id;
     }
     $params = new Bugzilla::CGI($buffer);
+    restore_my_bugs_filters($params);
     $order = $params->param('order') || $order;
 
   }
