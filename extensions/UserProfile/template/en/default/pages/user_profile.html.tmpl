@@ -7,6 +7,7 @@
   #%]
 
 [% PROCESS global/variables.none.tmpl %]
+[% USE Bugzilla %]
 
 [% IF user.id %]
   [% filtered_identity = target.identity FILTER html %]
@@ -61,7 +62,11 @@
   </td>
   <th>User</th>
   <td colspan="2">
-    [% INCLUDE bug_modal/user.html.tmpl u = target hide_profile = 1 %]
+    [% IF Bugzilla.has_extension('BugModal') %]
+      [% INCLUDE bug_modal/user.html.tmpl u = target hide_profile = 1 %]
+    [% ELSE %]
+      [% INCLUDE global/user.html.tmpl who = target %]
+    [% END %]
     [% " (disabled)" UNLESS target.is_enabled %]
   </td>
 </tr>

@@ -40,9 +40,7 @@ sub _user_last_activity_ts   { $_[0]->{last_activity_ts} }
 sub _user_last_statistics_ts { $_[0]->{last_statistics_ts} }
 
 sub _user_address {
-  my $mode = Bugzilla->usage_mode;
-
-  return Email::Address->new(address => $_[0]->email);
+  return Email::Address::XS->new(address => $_[0]->email);
 }
 
 sub _user_set_last_activity_ts {
