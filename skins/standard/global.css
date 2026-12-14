@@ -2246,7 +2246,7 @@ tbody.file pre {
 
 .bz_comment_text span.quote,
 .bz_comment_text span.quote_wrapped,
-div.bz_comment_text pre {
+div.bz_comment_text:not(.markdown-body) pre {
   display: block !important;
   overflow: auto;
   margin-top: 5px !important;
