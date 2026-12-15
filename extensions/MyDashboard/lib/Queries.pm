@@ -159,13 +159,19 @@ sub QUERY_DEFS {
         o6 => "equals",
         f6 => "cc",
         v6 => $user->login,
-        f7 => "bug_mentor",
-        o7 => "equals",
-        v7 => $user->login,
         f9 => "CP",
       },
     },
   );
+
+  # Mentors are provided by the Review extension.
+  if (Bugzilla::Bug->can('bug_mentor')) {
+    my ($involved) = grep { $_->{name} eq 'nevervisitbugs' } @query_defs;
+    @{$involved->{params}}{qw(f7 o7 v7)} = ('bug_mentor', 'equals', $user->login);
+  }
+  else {
+    @query_defs = grep { $_->{name} ne 'mentorbugs' } @query_defs;
+  }
 
   if (Bugzilla->params->{'useqacontact'}) {
     push(
