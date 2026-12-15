@@ -104,7 +104,7 @@ sub _component_watcher_ids {
   my $query = "SELECT user_id FROM component_watch
                   WHERE product_id = ?
                     AND (component_id = ?
-                         OR component_id IS NULL
+                         OR (component_id IS NULL AND component_prefix IS NULL)
                          OR ? LIKE @{[$dbh->sql_string_concat('component_prefix', q{'%'})]})";
 
   $self->{watcher_ids}
