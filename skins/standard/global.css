@@ -2216,6 +2216,11 @@ table.tabs .clickable_area {
 }
 
 /* tbody.file pre is for the Diff view of attachments. */
+/* Keep browser find from expanding closed editors for duplicate matches. */
+.classic-comment-editor:not([open]) textarea {
+  display: none;
+}
+
 pre.bz_comment_text,
 .uneditable_textarea,
 tbody.file pre {
