@@ -44,6 +44,16 @@ sub startup {
   $self->log(MojoX::Log::Log4perl->new);
 
   TRACE('Starting up');
+
+  # Handle links pasted with extra slashes after the hostname. Keep the
+  # original query and HTTP method, including on legacy CGI routes.
+  $self->hook(before_dispatch => sub {
+    my ($c) = @_;
+    my $path = $c->req->url->path;
+    my $raw = $path->to_string;
+    $path->parse($raw) if $raw =~ s{^/{2,}}{/};
+  });
+
   $self->plugin('Bugzilla::App::Plugin::BlockIP');
   $self->plugin('Bugzilla::App::Plugin::Glue');
   $self->plugin('Bugzilla::App::Plugin::Hostage')
