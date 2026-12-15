@@ -293,6 +293,18 @@ sub update {
   return $changes;
 }
 
+sub remove_from_db {
+  my $self = shift;
+  my $dbh  = Bugzilla->dbh;
+
+  # Comment reactions reference the user without ON DELETE CASCADE.
+  $dbh->bz_start_transaction();
+  $dbh->do('DELETE FROM longdescs_reactions WHERE user_id = ?',
+    undef, $self->id);
+  $self->SUPER::remove_from_db(@_);
+  $dbh->bz_commit_transaction();
+}
+
 ################################################################################
 # Validators
 ################################################################################
