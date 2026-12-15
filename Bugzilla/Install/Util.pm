@@ -226,6 +226,7 @@ sub _wanted_to_actual_languages {
   my ($wanted, $supported) = @_;
 
   my @actual;
+  my %seen;
   foreach my $lang (@$wanted) {
 
     # If we support the language we want, or *any version* of
@@ -236,7 +237,8 @@ sub _wanted_to_actual_languages {
     # not very clearly stated in those RFC; see comment just over 14.5
     # in http://www.w3.org/Protocols/rfc2616/rfc2616-sec14.html#sec14.4)
     my @found = grep(/^\Q$lang\E(-.+)?$/i, @$supported);
-    push(@actual, @found) if @found;
+    # Each distinct order creates a persistent template provider.
+    push @actual, grep { !$seen{$_}++ } @found;
   }
 
   # We always include English at the bottom if it's not there, even if
