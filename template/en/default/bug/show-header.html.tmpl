@@ -33,7 +33,7 @@
 [% filtered_timestamp = bug.delta_ts FILTER time %]
 
 [% subheader = filtered_desc %]
-[% title = "$terms.Bug $bug.bug_id &ndash; " %]
+[% title = "$bug.bug_id &ndash; " %]
 [% IF bug.alias != '' %]
   [% title = title _ "($filtered_alias) " %]
 [% END %]
@@ -45,7 +45,7 @@
 [% javascript_urls.push('js/comment-tagging.js')
      IF user.id && Param('comment_taggers_group') %]
 [% IF bug.defined %]
-  [% unfiltered_title = "$terms.Bug $bug.bug_id – " %]
+  [% unfiltered_title = "$bug.bug_id – " %]
   [% IF bug.alias != '' %]
     [% unfiltered_title = unfiltered_title _ "($bug.alias) " %]
   [% END %]
