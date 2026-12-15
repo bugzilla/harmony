@@ -131,8 +131,4 @@ attachment-data.pl - import, export, and purge attachment data
     ./scripts/attachment-data.pl import -f attachments.dat
 
 
-=head1 SEE ALSO
-
-L<./scripts/attachment-export.pl>
-
 

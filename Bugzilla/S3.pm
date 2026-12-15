@@ -403,7 +403,7 @@ this module is forked and then modified to use L<XML::SAX>
 via L<XML::Simple>.
 
 Bugzilla::S3 is intended to be a drop-in replacement for
-L<Net:Amazon::S3> that trades some performance in return for
+L<Net::Amazon::S3> that trades some performance in return for
 portability.
 
 =head1 METHODS
