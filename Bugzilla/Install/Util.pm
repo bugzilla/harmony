@@ -214,6 +214,10 @@ sub _wanted_languages {
     my $lang = $cgi->cookie('LANG');
     push(@wanted, $lang) if $lang;
   }
+  elsif (my $browser = _cache()->{browser_language}) {
+    $requested = $browser->{accept_language};
+    push @wanted, $browser->{cookie} if $browser->{cookie};
+  }
   else {
     $requested = get_console_locale();
   }
