@@ -69,6 +69,12 @@ $t->status_is(200);
 $t->json_is('/name' => $api_user->login);
 $t->json_is('/id'   => $api_user->id);
 
+# An absolute URL prevents the client from treating //rest as a host.
+my $url = $t->ua->server->url;
+$url->path->parse('//rest/whoami');
+$t->get_ok($url => {'X-Bugzilla-API-Key' => $api_key})->status_is(200)
+  ->json_is('/id' => $api_user->id);
+
 # Each time you call $t->get_ok, post_ok, etc the previous request is cleared.
 $t->get_ok('/rest/whoami');
 $t->status_is(401);
