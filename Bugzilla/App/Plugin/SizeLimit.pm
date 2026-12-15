@@ -54,6 +54,10 @@ sub register {
     });
   }
 
+  if ($^O eq 'linux' && !HAVE_LINUX_SMAPS_TINY && Bugzilla->localconfig->size_limit) {
+    WARN("size_limit is configured but inactive: install Linux::Smaps::Tiny");
+  }
+
   if (HAVE_LINUX_SMAPS_TINY) {
     my $size_limit = Bugzilla->localconfig->size_limit;
     return unless $size_limit;
