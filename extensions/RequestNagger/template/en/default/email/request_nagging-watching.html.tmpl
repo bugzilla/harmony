@@ -100,7 +100,7 @@
     <ul>
       [% FOREACH request IN request_list.item(type) %]
         <li>
-          <a href="[% urlbase FILTER none %]show_bug.cgi?id=[% request.bug.id FILTER none %]"
+          <a href="[% urlbase FILTER none %]bug/[% request.bug.id FILTER none %]"
             title="[% request.bug.tooltip  FILTER html %]">
             [% request.bug.id FILTER none %] - [% request.bug.short_desc FILTER html %]
           </a><br>

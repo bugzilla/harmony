@@ -52,13 +52,17 @@
   [% unfiltered_title = unfiltered_title _ bug.short_desc %]
   [% javascript =  BLOCK %]
     if (history && history.replaceState) {
-      if(!document.location.href.match(/show_bug\.cgi/)) {
+      var bug_path = "[% basepath FILTER js %]bug/[% bug.bug_id FILTER js %]";
+      if (!document.location.href.match(/show_bug\.cgi/)
+          && document.location.pathname != bug_path) {
         history.replaceState( null,
                              "[% unfiltered_title FILTER js %]",
-                             "[% basepath FILTER js %]show_bug.cgi?id=[% bug.bug_id FILTER js %]" );
+                             bug_path );
         document.title = "[% unfiltered_title FILTER js %]";
       }
-      if (document.location.href.match(/show_bug\.cgi\?.*list_id=/)) {
+      if (document.location.href.match(/show_bug\.cgi\?.*list_id=/)
+          || (document.location.pathname == bug_path
+              && document.location.search.match(/list_id=/))) {
         var href = document.location.href;
         href = href.replace(/[\?&]+list_id=(\d+|cookie)/, '');
         history.replaceState(null, "[% unfiltered_title FILTER js %]", href);

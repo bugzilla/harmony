@@ -55,6 +55,14 @@ sub should_handle {
     return $class->SUPER::should_handle($uri);
   }
 
+  # Also accept the local "bug/<id>" form of a bug URL.
+  (my $local_base = $canonical_local->path) =~ s/show_bug\.cgi$//;
+  if (  $canonical_local->authority eq $uri->canonical->authority
+    and $uri->canonical->path =~ m{^\Q$local_base\Ebug/\d+$}a)
+  {
+    return 1;
+  }
+
   return 0;
 }
 
@@ -68,6 +76,15 @@ sub _check_value {
     $uri = new URI($class->local_uri($value));
   }
   else {
+    # A local "bug/<id>" URL is stored in its show_bug.cgi form.
+    my $canonical_local = URI->new($class->local_uri)->canonical;
+    (my $local_base = $canonical_local->path) =~ s/show_bug\.cgi$//;
+    if (  $canonical_local->authority eq $uri->canonical->authority
+      and $uri->canonical->path =~ m{^\Q$local_base\Ebug/(\d+)$}a)
+    {
+      $uri = new URI($class->local_uri($1));
+    }
+
     # It's not a word, then we have to check
     # if it's a valid Bugzilla URL.
     $uri = $class->SUPER::_check_value($uri);

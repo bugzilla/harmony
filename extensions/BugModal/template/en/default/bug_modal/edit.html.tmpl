@@ -185,7 +185,7 @@
           <a href="[% basepath FILTER none %]rest/bug/[% bug.id FILTER uri %]" role="menuitem" tabindex="-1">JSON</a>
         </li>
         <li role="presentation">
-          <a href="[% basepath FILTER none %]show_bug.cgi?ctype=xml&amp;id=[% bug.id FILTER uri %]" role="menuitem" tabindex="-1">XML</a>
+          <a href="[% basepath FILTER none %]bug/[% bug.id FILTER uri %]?ctype=xml" role="menuitem" tabindex="-1">XML</a>
         </li>
       </ul>
     </div>
@@ -268,7 +268,7 @@
         [%~ bug.isopened ? 'Open' : 'Closed' ~%]
       </span>
       <span id="field-value-bug_id">
-        <a href="[% basepath _ "show_bug.cgi?id=" _ bug.id FILTER html %]">
+        <a href="[% basepath _ "bug/" _ bug.id FILTER html %]">
           [%~ terms.Bug _ " " _ bug.id FILTER none ~%]
         </a>
         [% IF bug.alias %]
@@ -1408,7 +1408,7 @@
     ELSE;
       %]
         <div id="new-comment-notice">
-          You need to <a href="[% basepath FILTER none %]show_bug.cgi?id=[% bug.bug_id FILTER none %]&amp;GoAheadAndLogIn=1">log in</a>
+          You need to <a href="[% basepath FILTER none %]bug/[% bug.bug_id FILTER none %]?GoAheadAndLogIn=1">log in</a>
           before you can comment on or make changes to this [% terms.bug %].
         </div>
       [%

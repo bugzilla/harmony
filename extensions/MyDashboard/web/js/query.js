@@ -105,7 +105,7 @@ $(function() {
         };
 
         const link_formatter = ({ data, value }) =>
-          `<a href="${BUGZILLA.config.basepath}show_bug.cgi?id=${data.bug_id}" target="_blank">
+          `<a href="${BUGZILLA.config.basepath}bug/${data.bug_id}" target="_blank">
           ${isNaN(value) ? value.htmlEncode().wbr() : value}</a>`;
 
         bugQueryTable = new Y.DataTable({

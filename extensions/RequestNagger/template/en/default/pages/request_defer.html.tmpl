@@ -29,11 +29,11 @@
 <tr><td>
 
   <div class="flag-bug">
-    <a href="[% basepath FILTER none %]show_bug.cgi?id=[% flag.bug.id FILTER none %]">
+    <a href="[% basepath FILTER none %]bug/[% flag.bug.id FILTER none %]">
       [% terms.Bug %] [%+ flag.bug.id FILTER none %]
     </a>
     -
-    <a href="[% basepath FILTER none %]show_bug.cgi?id=[% flag.bug.id FILTER none %]">
+    <a href="[% basepath FILTER none %]bug/[% flag.bug.id FILTER none %]">
       [% flag.bug.short_desc FILTER html %]
     </a>
   </div>

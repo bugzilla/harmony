@@ -27,7 +27,7 @@
 [% PROCESS global/header.html.tmpl
    title           = "Dependency tree for $terms.Bug $bugid"
    header          = "Dependency tree for
-                      <a href=\"${basepath}show_bug.cgi?id=$bugid\">$terms.Bug $bugid</a>"
+                      <a href=\"${basepath}bug/$bugid\">$terms.Bug $bugid</a>"
    javascript_urls = ["js/dependency-tree.js"]
    style_urls      = ["skins/standard/dependency-tree.css"]
    subheader      = filtered_desc
@@ -58,7 +58,7 @@
   [% global.seen = {} %]
   [%# Display the tree of bugs that this bug depends on. %]
   <h3>
-    <a href="[% basepath FILTER none %]show_bug.cgi?id=[% bugid %]">[% terms.Bug %] [%+ bugid %]</a>
+    <a href="[% basepath FILTER none %]bug/[% bugid %]">[% terms.Bug %] [%+ bugid %]</a>
     [% IF type == 1 %]
         [% tree_name = "dependson_tree" %]
         [% IF ids.size %]
@@ -148,7 +148,7 @@
 
 [% BLOCK buglink %]
   <a class="bug-link[% ' bz_closed' UNLESS bug.isopened %]"
-     href="[% basepath FILTER none %]show_bug.cgi?id=[% bugid %]" title="[% INCLUDE buginfo bug=bug %]">
+     href="[% basepath FILTER none %]bug/[% bugid %]" title="[% INCLUDE buginfo bug=bug %]">
     <strong>[%- bugid %]:</strong>
     <span class="summ_text">[%+ bug.short_desc FILTER html %]</span>
     <span class="summ_info">[[% INCLUDE buginfo %]]</span>

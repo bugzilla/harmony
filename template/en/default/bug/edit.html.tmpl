@@ -248,7 +248,7 @@
        <a href="#c[% bug.comments.size - 1 %]"
           accesskey="l"><b>L</b>ast Comment</a>
      </span>
-     <a href="[% basepath FILTER none %]show_bug.cgi?id=[% bug.bug_id %]">
+     <a href="[% basepath FILTER none %]bug/[% bug.bug_id %]">
         [%-# %]<b>[% terms.Bug %]&nbsp;[% bug.bug_id FILTER html %]</b>
      [%-# %]</a> -<span id="summary_alias_container" class="bz_default_hidden">
       [% IF Param("usebugaliases") %]
@@ -1275,8 +1275,8 @@
             <fieldset>
               <legend>Note</legend>
               You need to
-              <a href="[% basepath FILTER none %]show_bug.cgi?id=
-                      [%- bug.bug_id %]&amp;GoAheadAndLogIn=1">log in</a>
+              <a href="[% basepath FILTER none %]bug/
+                      [%- bug.bug_id %]?GoAheadAndLogIn=1">log in</a>
               before you can comment on or make changes to this [% terms.bug %].
             </fieldset>
           </td>

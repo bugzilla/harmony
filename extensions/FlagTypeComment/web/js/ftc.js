@@ -329,7 +329,7 @@ Bugzilla.FlagTypeComment = class FlagTypeComment {
     this.$status.textContent = 'Redirecting to the bug…';
 
     // Redirect to the bug once everything is done
-    location.href = `${BUGZILLA.config.basepath}show_bug.cgi?id=${this.bug_id}`;
+    location.href = `${BUGZILLA.config.basepath}bug/${this.bug_id}`;
 
     return false;
   }

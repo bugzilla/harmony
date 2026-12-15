@@ -33,7 +33,7 @@
 
   [%# *** Attachment *** %]
   [% IF attachment && attachment.bug_id %]
-    <link rel="Up" href="[% basepath FILTER none %]show_bug.cgi?id=[% attachment.bug_id FILTER none %]">
+    <link rel="Up" href="[% basepath FILTER none %]bug/[% attachment.bug_id FILTER none %]">
   [% END %]
 
 

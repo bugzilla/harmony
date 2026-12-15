@@ -342,8 +342,8 @@ sub _bug_numbers_only {
 
   if ($searchstring !~ /,/ && !i_am_webservice()) {
 
-    # Single bug number; shortcut to show_bug.cgi.
-    $cgi->base_redirect("show_bug.cgi?id=$searchstring");
+    # Single bug number; shortcut to bug/N.
+    $cgi->base_redirect("bug/$searchstring");
   }
   else {
     # List of bug numbers.

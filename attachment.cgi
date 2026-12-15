@@ -671,7 +671,7 @@ sub insert {
   };
   $Bugzilla::App::CGI::C->flash(last_sent_attachment_changes => [$last_sent_attachment_change]);
 
-  my $redirect_url = $Bugzilla::App::CGI::C->url_for('show_bugcgi')->query(id => $bugid);
+  my $redirect_url = $Bugzilla::App::CGI::C->url_for("/bug/$bugid");
   $Bugzilla::App::CGI::C->redirect_to($redirect_url);
 }
 
@@ -850,7 +850,7 @@ sub update {
   };
   $Bugzilla::App::CGI::C->flash(last_sent_attachment_changes => [$last_sent_attachment_change]);
 
-  my $redirect_url = $Bugzilla::App::CGI::C->url_for('show_bugcgi')->query(id => $bug->id);
+  my $redirect_url = $Bugzilla::App::CGI::C->url_for('/bug/' . $bug->id);
   $Bugzilla::App::CGI::C->redirect_to($redirect_url);
 }
 
@@ -921,7 +921,7 @@ sub delete_attachment {
     };
     $Bugzilla::App::CGI::C->flash(last_sent_attachment_changes => [$last_sent_attachment_change]);
 
-    my $redirect_url = $Bugzilla::App::CGI::C->url_for('show_bugcgi')->query(id => $bug->id);
+    my $redirect_url = $Bugzilla::App::CGI::C->url_for('/bug/' . $bug->id);
     $Bugzilla::App::CGI::C->redirect_to($redirect_url);
   }
   else {

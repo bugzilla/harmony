@@ -339,7 +339,7 @@ id              int     The ID of the bug to render the comment against.
 
    {
      "html" : "This issue has been fixed in <a class=\"bz_bug_link
-          bz_status_RESOLVED  bz_closed\" title=\"RESOLVED FIXED - some issue that was fixed\" href=\"show_bug.cgi?id=1234\">bug 1234</a>."
+          bz_status_RESOLVED  bz_closed\" title=\"RESOLVED FIXED - some issue that was fixed\" href=\"bug/1234\">bug 1234</a>."
    ]
 
 ====  ======  ===================================

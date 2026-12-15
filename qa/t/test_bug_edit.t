@@ -57,7 +57,7 @@ $sel->select_ok("bug_severity", "label=critical");
 $sel->type_ok("short_desc", "Test bug editing");
 $sel->type_ok("comment",    "ploc");
 $sel->click_ok("commit");
-check_page_load($sel, qq{http://HOSTNAME/show_bug.cgi?id=__BUG_ID__});
+check_page_load($sel, qq{http://HOSTNAME/bug/__BUG_ID__});
 my $bug1_id = $sel->get_value('//input[@name="id" and @type="hidden"]');
 $sel->is_text_present_ok('has been added to the database',
   "Bug $bug1_id created");
@@ -75,7 +75,7 @@ $sel->type_ok("status_whiteboard", "[Selenium was here]");
 $sel->type_ok("comment",           "new comment from me :)");
 $sel->select_ok("bug_status", "label=RESOLVED");
 $sel->click_ok('bottom-save-btn', 'Save changes');
-check_page_load($sel, qq{http://HOSTNAME/show_bug.cgi?id=$bug1_id});
+check_page_load($sel, qq{http://HOSTNAME/bug/$bug1_id});
 $sel->is_text_present_ok("Changes submitted for bug $bug1_id");
 
 # Now move the bug into another product, which has a mandatory group.
@@ -101,14 +101,14 @@ $sel->type_ok("comment", "Unchecking the reporter_accessible checkbox");
 $sel->click_ok("reporter_accessible");
 $sel->select_ok("bug_status", "label=VERIFIED");
 $sel->click_ok('bottom-save-btn', 'Save changes');
-check_page_load($sel, qq{http://HOSTNAME/show_bug.cgi?id=$bug1_id});
+check_page_load($sel, qq{http://HOSTNAME/bug/$bug1_id});
 $sel->is_text_present_ok("Changes submitted for bug $bug1_id");
 go_to_bug($sel, $bug1_id);
 $sel->type_ok("comment",
   "I am the reporter, but I can see the bug anyway as I belong to the mandatory group"
 );
 $sel->click_ok('bottom-save-btn', 'Save changes');
-check_page_load($sel, qq{http://HOSTNAME/show_bug.cgi?id=$bug1_id});
+check_page_load($sel, qq{http://HOSTNAME/bug/$bug1_id});
 $sel->is_text_present_ok("Changes submitted for bug $bug1_id");
 logout($sel);
 
@@ -125,14 +125,14 @@ $sel->select_ok("bug_status", "label=CONFIRMED");
 $sel->type_ok("assigned_to", $config->{admin_user_login});
 $sel->type_ok("comment",     "I have editbugs privs. Taking!");
 $sel->click_ok('bottom-save-btn', 'Save changes');
-check_page_load($sel, qq{http://HOSTNAME/show_bug.cgi?id=$bug1_id});
+check_page_load($sel, qq{http://HOSTNAME/bug/$bug1_id});
 $sel->is_text_present_ok("Changes submitted for bug $bug1_id");
 
 go_to_bug($sel, $bug1_id);
 $sel->click_ok("add-cc-btn", "Show add cc field");
 $sel->type_ok("add-cc", $config->{unprivileged_user_login});
 $sel->click_ok('bottom-save-btn', 'Save changes');
-check_page_load($sel, qq{http://HOSTNAME/show_bug.cgi?id=$bug1_id});
+check_page_load($sel, qq{http://HOSTNAME/bug/$bug1_id});
 $sel->is_text_present_ok("Changes submitted for bug $bug1_id");
 logout($sel);
 
@@ -153,7 +153,7 @@ $sel->type_ok("comment",
   "I am allowed to turn off cclist_accessible despite not being in the mandatory group"
 );
 $sel->click_ok('bottom-save-btn', 'Save changes');
-check_page_load($sel, qq{http://HOSTNAME/show_bug.cgi?id=$bug1_id});
+check_page_load($sel, qq{http://HOSTNAME/bug/$bug1_id});
 $sel->is_text_present_ok("Changes submitted for bug $bug1_id");
 logout($sel);
 
@@ -162,7 +162,7 @@ logout($sel);
 log_in($sel, $config, 'unprivileged');
 $sel->type_ok("quicksearch_top", $bug1_id);
 $sel->submit("quicksearch_top");
-check_page_load($sel, qq{http://HOSTNAME/show_bug.cgi?id=$bug1_id});
+check_page_load($sel, qq{http://HOSTNAME/bug/$bug1_id});
 $sel->title_is("Access Denied");
 $sel->is_text_present_ok("You are not authorized to access bug $bug1_id");
 logout($sel);
@@ -208,7 +208,7 @@ ok(
   "Master group not selected by default"
 );
 $sel->click_ok("change_product");
-check_page_load($sel, qq{http://HOSTNAME/show_bug.cgi?id=$bug1_id});
+check_page_load($sel, qq{http://HOSTNAME/bug/$bug1_id});
 $sel->is_text_present_ok("Changes submitted for bug $bug1_id");
 go_to_bug($sel, $bug1_id);
 $sel->click_ok("cclist_accessible");
@@ -216,7 +216,7 @@ $sel->type_ok("comment",
   "I am allowed to turn off cclist_accessible despite not being in the mandatory group"
 );
 $sel->click_ok('bottom-save-btn', 'Save changes');
-check_page_load($sel, qq{http://HOSTNAME/show_bug.cgi?id=$bug1_id});
+check_page_load($sel, qq{http://HOSTNAME/bug/$bug1_id});
 $sel->is_text_present_ok("Changes submitted for bug $bug1_id");
 logout($sel);
 
@@ -251,7 +251,7 @@ $sel->click_ok('//a[@class="cc-remove" and @data-login="'
     . $config->{unprivileged_user_login}
     . '"]');
 $sel->click_ok('bottom-save-btn', 'Save changes');
-check_page_load($sel, qq{http://HOSTNAME/show_bug.cgi?id=$bug1_id});
+check_page_load($sel, qq{http://HOSTNAME/bug/$bug1_id});
 $sel->is_text_present_ok("Changes submitted for bug $bug1_id");
 logout($sel);
 
@@ -274,7 +274,7 @@ $sel->title_is("Update group access controls for TestProduct");
 go_to_bug($sel, $bug1_id);
 $sel->type_ok("comment", "Do nothing except adding a comment...");
 $sel->click_ok('bottom-save-btn', 'Save changes');
-check_page_load($sel, qq{http://HOSTNAME/show_bug.cgi?id=$bug1_id});
+check_page_load($sel, qq{http://HOSTNAME/bug/$bug1_id});
 $sel->is_text_present_ok("Changes submitted for bug $bug1_id");
 logout($sel);
 
@@ -345,7 +345,7 @@ $sel->type_ok("short_desc", "New bug from me");
 # We turned on the CANEDIT bit for TestProduct.
 $sel->type_ok("comment", "I can enter a new bug, but not edit it, right?");
 $sel->click_ok('commit');
-check_page_load($sel, qq{http://HOSTNAME/show_bug.cgi?id=__BUG_ID__});
+check_page_load($sel, qq{http://HOSTNAME/bug/__BUG_ID__});
 my $bug2_id = $sel->get_value('//input[@name="id" and @type="hidden"]');
 $sel->is_text_present_ok('has been added to the database',
   "Bug $bug2_id created");
@@ -361,7 +361,7 @@ check_page_load($sel, q{http://HOSTNAME/post_bug.cgi});
 $sel->title_is("Suspicious Action");
 $sel->is_text_present_ok("you have no valid token for the create_bug action");
 $sel->click_ok('//input[@value="Confirm Changes"]');
-check_page_load($sel, q{http://HOSTNAME/show_bug.cgi?id=__BUG_ID__});
+check_page_load($sel, q{http://HOSTNAME/bug/__BUG_ID__});
 $sel->is_text_present_ok('has been added to the database', 'Bug created');
 $sel->type_ok("comment", "New comment not allowed");
 $sel->click_ok('bottom-save-btn', 'Save changes');
@@ -378,7 +378,7 @@ go_to_bug($sel, $bug2_id);
 $sel->type_ok("assigned_to", $config->{admin_user_login});
 $sel->type_ok("comment",     "Taking!");
 $sel->click_ok('bottom-save-btn', 'Save changes');
-check_page_load($sel, qq{http://HOSTNAME/show_bug.cgi?id=$bug2_id});
+check_page_load($sel, qq{http://HOSTNAME/bug/$bug2_id});
 $sel->is_text_present_ok("Changes submitted for bug $bug2_id");
 
 # Test mass-change.
@@ -412,7 +412,7 @@ go_to_bug($sel, $bug1_id);
 $sel->selected_label_is("resolution", "WORKSFORME");
 $sel->select_ok("resolution", "label=INVALID");
 $sel->click_ok('bottom-save-btn', 'Save changes');
-check_page_load($sel, qq{http://HOSTNAME/show_bug.cgi?id=$bug1_id});
+check_page_load($sel, qq{http://HOSTNAME/bug/$bug1_id});
 $sel->is_text_present_ok("Changes submitted for bug $bug1_id");
 
 go_to_bug($sel, $bug1_id);
@@ -490,7 +490,7 @@ foreach my $params (["no_token_single_bug", ""],
   $sel->title_is("Suspicious Action");
   $sel->is_text_present_ok($token ? "an invalid token" : "web browser directly");
   $sel->click_ok("confirm");
-  check_page_load($sel, qq{http://HOSTNAME/show_bug.cgi?id=$bug1_id});
+  check_page_load($sel, qq{http://HOSTNAME/bug/$bug1_id});
   $sel->is_text_present_ok("Changes submitted for bug $bug1_id");
   go_to_bug($sel, $bug1_id);
   $sel->is_text_present_ok($comment);

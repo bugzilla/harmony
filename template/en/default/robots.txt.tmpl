@@ -16,6 +16,10 @@ Allow: [% basepath FILTER none %]show_bug.cgi
 Disallow: [% basepath FILTER none %]show_bug.cgi*ctype=*
 Disallow: [% basepath FILTER none %]show_bug.cgi*format=multiple*
 
+Allow: [% basepath FILTER none %]bug/
+Disallow: [% basepath FILTER none %]bug/*ctype=*
+Disallow: [% basepath FILTER none %]bug/*format=multiple*
+
 Allow: [% basepath FILTER none %]describecomponents.cgi
 Allow: [% basepath FILTER none %]describekeywords.cgi
 Disallow: [% basepath FILTER none %]showdependency*

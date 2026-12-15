@@ -28,7 +28,7 @@ Do not reply to this email. You can add comments to this [% terms.bug %] at
 Referenced [% terms.Bugs %]:
 
 [% FOREACH ref = referenced_bugs %]
-[%+ urlbase %]show_bug.cgi?id=[% ref.id %]
+[%+ urlbase %]bug/[% ref.id %]
 [%+ "[" _ terms.Bug _ " " _ ref.id _ "] " _ ref.short_desc FILTER wrap_comment(76) %]
 [% END %]
 [% END %]
@@ -64,7 +64,7 @@ Product/Component: [%+ bug.product +%] :: [%+ bug.component %]
 @@body-headers@@
 
 [% BLOCK generate_diffs %]
-  [% urlbase %]show_bug.cgi?id=[% bug.id %]
+  [% urlbase %]bug/[% bug.id %]
 
 [%+ last_changer = 0 %]
   [% FOREACH change = diffs %]
@@ -74,7 +74,7 @@ Product/Component: [%+ bug.product +%] :: [%+ bug.component %]
         [% terms.Bug %] [%+ bug.id %] depends on [% terms.bug %] [%+ change.blocker.id %], which changed state.
 
 [%+ terms.Bug %] [%+ change.blocker.id %] Summary: [% change.blocker.short_desc %]
-[%+ urlbase %]show_bug.cgi?id=[% change.blocker.id %]
+[%+ urlbase %]bug/[% change.blocker.id %]
       [% ELSE %]
         [%~ changer.identity %] changed:
       [% END %]

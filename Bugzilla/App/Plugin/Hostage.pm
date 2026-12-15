@@ -94,8 +94,7 @@ sub _before_routes {
   }
   elsif (my ($id) = $hostname =~ $urlbase_host_regex) {
     my $new_uri = $urlbase_uri->clone;
-    $new_uri->path('/show_bug.cgi');
-    $new_uri->query_form(id => $id);
+    $new_uri->path("/bug/$id");
     DEBUG("redirecting to $new_uri because $hostname includes bug id");
     $c->redirect_to($new_uri);
     return;

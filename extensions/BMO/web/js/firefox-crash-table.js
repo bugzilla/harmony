@@ -232,8 +232,9 @@ window.addEventListener('DOMContentLoaded', () => {
       let bugid = "";
       const meta = document.querySelector("meta[property='og:url']");
       const content = meta.getAttribute("content");
-      const start = "https://bugzilla.mozilla.org/show_bug.cgi?id=";
-      if (content.startsWith(start)) {
+      const start = ["https://bugzilla.mozilla.org/show_bug.cgi?id=",
+                     "https://bugzilla.mozilla.org/bug/"].find(s => content.startsWith(s));
+      if (start) {
         bugid = content.slice(start.length);
         if (isNaN(bugid)) {
           bugid = "";

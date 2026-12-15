@@ -44,7 +44,7 @@
   <entry>
     <title>[% "@" IF bug.secure_mode %][[% terms.Bug %] [%+ bug.bug_id FILTER xml %]] [% bug.short_desc FILTER xml %]</title>
     <link rel="alternate" type="text/html"
-          href="[% urlbase FILTER html %]show_bug.cgi?id=
+          href="[% urlbase FILTER html %]bug/
           [%- bug.bug_id FILTER xml %]"/>
     <id>[% urlbase FILTER xml %]show_bug.cgi?id=[% bug.bug_id FILTER xml %]</id>
     <author>

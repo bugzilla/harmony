@@ -24,7 +24,7 @@
 [% PROCESS global/variables.none.tmpl %]
 [% IF bottom_navigator == 1 %]
   <ul class="related_actions">
-    <li><a href="[% basepath FILTER none %]show_bug.cgi?ctype=xml&amp;id=[% bug.bug_id FILTER uri %]">XML</a></li>
+    <li><a href="[% basepath FILTER none %]bug/[% bug.bug_id FILTER uri %]?ctype=xml">XML</a></li>
     [% IF NOT bug.groups_in.size %]
       <li>&nbsp;-&nbsp;<a href="[% basepath FILTER none %]rest/bug/[% bug.bug_id  FILTER uri %]">JSON</a></li>
     [% END %]
@@ -51,17 +51,17 @@
 
   ([% this_bug_idx + 1 %] of [% last_bug_list.size %])
 
-  <a href="[% basepath FILTER none %]show_bug.cgi?id=
-           [%- last_bug_list.first FILTER uri %]&amp;list_id=
+  <a href="[% basepath FILTER none %]bug/
+           [%- last_bug_list.first FILTER uri %]?list_id=
            [%- my_search.id FILTER uri %]">First</a>
-  <a href="[% basepath FILTER none %]show_bug.cgi?id=
-           [%- last_bug_list.last FILTER uri %]&amp;list_id=
+  <a href="[% basepath FILTER none %]bug/
+           [%- last_bug_list.last FILTER uri %]?list_id=
            [%- my_search.id FILTER uri %]">Last</a>
 
   [% IF this_bug_idx > 0 %]
     [% prev_bug = this_bug_idx - 1 %]
-    <a href="[% basepath FILTER none %]show_bug.cgi?id=
-             [%- last_bug_list.$prev_bug FILTER uri %]&amp;list_id=
+    <a href="[% basepath FILTER none %]bug/
+             [%- last_bug_list.$prev_bug FILTER uri %]?list_id=
              [%- my_search.id FILTER uri %]">Prev</a>
   [% ELSE %]
     <i><font color="#777777">Prev</font></i>
@@ -69,8 +69,8 @@
 
   [% IF this_bug_idx + 1 < last_bug_list.size %]
     [% next_bug = this_bug_idx + 1 %]
-    <a href="[% basepath FILTER none %]show_bug.cgi?id=
-             [%- last_bug_list.$next_bug FILTER uri %]&amp;list_id=
+    <a href="[% basepath FILTER none %]bug/
+             [%- last_bug_list.$next_bug FILTER uri %]?list_id=
              [%- my_search.id FILTER uri %]">Next</a>
   [% ELSE %]
     <i><font color="#777777">Next</font></i>

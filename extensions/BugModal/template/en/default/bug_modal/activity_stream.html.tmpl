@@ -159,7 +159,7 @@
       <tr id="cr-[% comment.count FILTER none %]" [%= IF comment.collapsed %]style="display:none"[% END %]>
         <td>
           <h3 class="change-name">
-            <a href="[% basepath FILTER none %]show_bug.cgi?id=[% bug.bug_id FILTER none %]#c[% comment.count FILTER none %]">
+            <a href="[% basepath FILTER none %]bug/[% bug.bug_id FILTER none %]#c[% comment.count FILTER none %]">
               [% comment.count == 0 ? "Description" : "Comment " _ comment.count ~%]
             </a>
           </h3>
@@ -241,7 +241,7 @@
       <tr id="ar-[% id FILTER none %]">
         <td>
           <h3 class="change-name">
-            <a href="[% basepath FILTER none %]show_bug.cgi?id=[% bug.bug_id FILTER none %]#[% id FILTER none %]">Updated</a>
+            <a href="[% basepath FILTER none %]bug/[% bug.bug_id FILTER none %]#[% id FILTER none %]">Updated</a>
           </h3>
           &bull;
           <div class="change-time">
@@ -255,7 +255,7 @@
 
 [% BLOCK comment_body %]
   [% IF comment.type == constants.CMT_ATTACHMENT_CREATED %]
-    [% att = comment.attachment; link = 'attachment.cgi?id=' _ att.id %]
+    [% att = comment.attachment; link = basepath _ 'attachment.cgi?id=' _ att.id %]
     <div id="att-[% att.id FILTER none %]"
          class="attachment[% " patch" IF att.ispatch; " obsolete" IF att.isobsolete; " deleted" IF !att.datasize %]"
          data-id="[% att.id FILTER none %]" itemscope itemtype="http://schema.org/MediaObject"

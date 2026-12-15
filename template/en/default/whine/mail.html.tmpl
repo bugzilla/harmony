@@ -73,7 +73,7 @@
 
       [% FOREACH bug=query.bugs %]
         <tr>
-          <td align="left"><a href="[%+ urlbase FILTER html %]show_bug.cgi?id=
+          <td align="left"><a href="[%+ urlbase FILTER html %]bug/
               [%- bug.bug_id %]">[% bug.bug_id %]</a></td>
           <td align="left">[% display_value("bug_type", bug.bug_type) FILTER html %]</td>
           <td align="left">[% display_value("bug_severity", bug.bug_severity) FILTER html %]</td>

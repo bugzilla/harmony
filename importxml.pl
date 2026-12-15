@@ -1272,7 +1272,7 @@ sub process_bug {
 
   $log .= "Bug ${urlbase}show_bug.cgi?id=$bug_fields{'bug_id'} ";
   $log .= "imported as bug $id.\n";
-  $log .= Bugziilla->localconfig->{"urlbase"} . "show_bug.cgi?id=$id\n\n";
+  $log .= Bugzilla->localconfig->{"urlbase"} . "bug/$id\n\n";
   if ($err) {
     $log .= "The following problems were encountered while creating bug $id.\n";
     $log .= $err;

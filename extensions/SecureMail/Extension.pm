@@ -617,7 +617,7 @@ sub _tct_encrypt {
   my ($tct, $text, $bug_id) = @_;
 
   my $comment = Bugzilla->localconfig->urlbase
-    . ($bug_id ? 'show_bug.cgi?id=' . $bug_id : '');
+    . ($bug_id ? 'bug/' . $bug_id : '');
   my $encrypted;
   my $ok = eval { $encrypted = $tct->encrypt($text, $comment)->get; 1 };
   if (!$ok) {
@@ -686,7 +686,7 @@ sub _filter_bug_links {
     my $updated = 0;
     foreach my $link (@links) {
       my $href     = $link->attr('href');
-      my ($bug_id) = $href =~ /\Qshow_bug.cgi?id=\E(\d+)/a;
+      my ($bug_id) = $href =~ m{(?:\Qshow_bug.cgi?id=\E|bug/)(\d+)}a;
       my $bug      = new Bugzilla::Bug($bug_id);
       if ($bug && _should_secure_bug($bug)) {
         $link->attr('title', '(secure bug)');
