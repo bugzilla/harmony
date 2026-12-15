@@ -34,8 +34,16 @@
       [% IF user.settings.quote_replies.value == 'quoted_reply' %]
         /* pre id="comment_name_N" */
         var text_elem = document.getElementById('comment_text_'+id);
-        var text = getText(text_elem);
-        replytext = prefix + wrapReplyText(text);
+        var source = document.getElementById('comment_source_' + real_id);
+        if (source) {
+            var markdown = source.content.textContent.replace(/\n+$/, '');
+            replytext = prefix + markdown.replace(/^/gm, '> ').replace(/^> $/gm, '>')
+                      + '\n\n';
+        } else {
+            var text = getText(text_elem);
+            replytext = prefix + wrapReplyText(text);
+            replytext = replytext.replace(/(attachment\s+\d+)(\s+\[[^\[\n]+\])+/gi, '$1');
+        }
       [% ELSIF user.settings.quote_replies.value == 'simple_reply' %]
         replytext = prefix;
       [% END %]
@@ -46,9 +54,6 @@
             updateCommentTagControl(document.getElementById('newcommentprivacy'), 'comment');
         }
       [% END %]
-
-      /* Remove embedded links to attachment details */
-      replytext = replytext.replace(/(attachment\s+\d+)(\s+\[[^\[\n]+\])+/gi, '$1');
 
       /* <textarea id="comment"> */
       var textarea = document.getElementById('comment');
@@ -282,6 +287,13 @@
           </span>
         </div>
       [% END %]
+
+[% IF comment.is_markdown && Param('use_markdown') && mode == "edit" && user.id
+      && user.settings.quote_replies.value == 'quoted_reply' %]
+  <template id="comment_source_[% comment.id FILTER html %]">
+    [%~ comment_text FILTER html ~%]
+  </template>
+[% END %]
 
 [%# Don't indent the <pre> block, since then the spaces are displayed in the
   # generated HTML
