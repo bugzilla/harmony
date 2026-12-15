@@ -7,6 +7,7 @@
   #%]
 
 [%
+  USE Bugzilla;
   PROCESS global/variables.none.tmpl;
   PROCESS global/header.html.tmpl
     title           = "$terms.Bug $bug.id Comment $comment.count Edit History"
@@ -28,7 +29,11 @@
     <header>
       <div class="metadata">
         [% rev_count == 0 ? "Original comment" : "Revision $rev_count" FILTER html %]
-        by [% INCLUDE bug_modal/user.html.tmpl u=a.author %]
+        by [% IF Bugzilla.has_extension('BugModal') %]
+          [% INCLUDE bug_modal/user.html.tmpl u=a.author %]
+        [% ELSE %]
+          [% INCLUDE global/user.html.tmpl who=a.author %]
+        [% END %]
         on <time datetime="[% a.created_time FILTER html %]">[% a.created_time FILTER time %]</time>
       </div>
       [% IF user.is_edit_comments_admin && a.revised_time %]
@@ -50,7 +55,22 @@
   [% rev_count = rev_count + 1 %]
 [% END %]
 
-[% IF !comment.activity.size %]
+[% IF format_changes.size %]
+  <h3>Comment format changes</h3>
+  <ul>
+    [% FOREACH change = format_changes %]
+      <li><time>[% change.change_when FILTER time %]</time> ·
+        [% IF Bugzilla.has_extension('BugModal') %]
+          [% INCLUDE bug_modal/user.html.tmpl u=change.author %]
+        [% ELSE %]
+          [% INCLUDE global/user.html.tmpl who=change.author %]
+        [% END %] ·
+        [% change.is_markdown ? "Plain text → Markdown" : "Markdown → Plain text" %]</li>
+    [% END %]
+  </ul>
+[% END %]
+
+[% IF !comment.activity.size && !format_changes.size %]
   <p><em>No changes have been made to this comment.</em></p>
 [% END %]
 
