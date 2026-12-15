@@ -203,11 +203,6 @@ sub import {
       },
     );
 
-    my $default_op_sys_id
-      = $dbh->selectrow_array("SELECT id FROM op_sys WHERE value = 'Unspecified'");
-    my $default_platform_id = $dbh->selectrow_array(
-      "SELECT id FROM rep_platform WHERE value = 'Unspecified'");
-
     for my $product (@products) {
       my $new_product = Bugzilla::Product->new({name => $product->{product_name}});
       if (!$new_product) {
@@ -217,14 +212,8 @@ sub import {
             = Bugzilla::Classification->new({name => $product->{classification}})->id;
         }
         $dbh->do(
-          'INSERT INTO products (name, description, classification_id,
-                                        default_op_sys_id, default_platform_id)
-                  VALUES (?, ?, ?, ?, ?)',
-          undef,
-          (
-            $product->{product_name}, $product->{description}, $class_id,
-            $default_op_sys_id,       $default_platform_id
-          )
+          'INSERT INTO products (name, description, classification_id) VALUES (?, ?, ?)',
+          undef, $product->{product_name}, $product->{description}, $class_id
         );
 
         $new_product = new Bugzilla::Product({name => $product->{product_name}});
