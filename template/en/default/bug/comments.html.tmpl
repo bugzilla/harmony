@@ -32,9 +32,15 @@
       var prefix = "(In reply to " + name + " from comment #" + id + ")\n";
       var replytext = "";
       [% IF user.settings.quote_replies.value == 'quoted_reply' %]
-        /* pre id="comment_name_N" */
-        var text_elem = document.getElementById('comment_text_'+id);
-        var text = getText(text_elem);
+        var text_elem = document.getElementById('comment_text_' + id);
+        var selection = window.getSelection();
+        var selected = '';
+        // Ignore selections in other comments or spanning multiple comments.
+        if (selection && selection.rangeCount === 1 && !selection.isCollapsed &&
+            text_elem.contains(selection.getRangeAt(0).commonAncestorContainer)) {
+            selected = selection.toString();
+        }
+        var text = selected.trim() ? selected : getText(text_elem);
         replytext = prefix + wrapReplyText(text);
       [% ELSIF user.settings.quote_replies.value == 'simple_reply' %]
         replytext = prefix;
@@ -52,7 +58,10 @@
 
       /* <textarea id="comment"> */
       var textarea = document.getElementById('comment');
-      if (textarea.value != replytext) {
+      if (replytext && textarea.value != replytext) {
+          if (textarea.value && !textarea.value.endsWith('\n')) {
+              textarea.value += '\n';
+          }
           textarea.value += replytext;
       }
 
