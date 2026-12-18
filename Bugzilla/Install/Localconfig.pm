@@ -101,6 +101,7 @@ use constant LOCALCONFIG_VARS => (
   {name => 'memcached_servers',   default => '',},
   {name => 'memcached_namespace', default => "bugzilla:",},
   {name => 'urlbase',             default => '',},
+  {name => 'font_file',           default => '', lazy => 1},
   {name => 'canonical_urlbase',   lazy => 1},
   {name => 'logging_method',      default => 'syslog'},
   {name => 'nobody_user',         default => 'nobody@mozilla.org'},

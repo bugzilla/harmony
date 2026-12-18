@@ -556,6 +556,29 @@ sub process {
   return $retval;
 }
 
+# The GD graph plugins load GD::Text. Keep it optional for other requests.
+sub _set_graph_font {
+  my ($graph) = @_;
+  my $font = Bugzilla->localconfig->font_file;
+  return '' unless $font && $font =~ /\.(?:ttf|otf)\z/ && -f $font && -r _;
+  return '' unless GD::Text->can_do_ttf;
+
+  $graph->set_title_font($font, 11);
+  if ($graph->isa('GD::Graph::pie')) {
+    $graph->set_label_font($font, 9);
+    $graph->set_value_font($font, 9);
+  }
+  else {
+    $graph->set_x_label_font($font, 10);
+    $graph->set_y_label_font($font, 10);
+    $graph->set_x_axis_font($font, 9);
+    $graph->set_y_axis_font($font, 9);
+    $graph->set_legend_font($font, 9);
+    $graph->set_values_font($font, 9);
+  }
+  return '';
+}
+
 # Construct the Template object
 
 # Note that all of the failure cases here can't use templateable errors,
@@ -983,6 +1006,8 @@ sub create {
       # If an sudo session is in progress, this is the user who
       # started the session.
       'sudoer' => sub { return Bugzilla->sudoer; },
+
+      'set_graph_font' => \&_set_graph_font,
 
       # Allow templates to access the "correct" URLBase value
       'urlbase' => sub { return Bugzilla->localconfig->urlbase; },
