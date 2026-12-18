@@ -235,6 +235,9 @@ END
 Whether to have Bugzilla automatically fetch the public key from the server at connection time.
 This is less secure than specifying the ca_file above.
 END
+  localconfig_font_file => 'Full path to a TrueType font for charts and reports. Leave empty for built-in GD fonts.',
+  bad_font_file => 'Cannot read the chart font file: ##file##',
+  bad_font_file_name => 'Expected a .ttf or .otf chart font: ##file##',
   localconfig_diffpath => <<'END',
 For the "Difference Between Two Patches" feature to work, we need to know
 what directory the "diff" bin is in. (You only need to set this if you

@@ -34,6 +34,7 @@
             suppress_angle => 2,
             start_angle    => 180);
 
+  set_graph_font(graph);
   graph.plot(data.0).png | stdout(1);
   END;
 -%]

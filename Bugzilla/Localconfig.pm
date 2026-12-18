@@ -23,6 +23,9 @@ foreach my $var (LOCALCONFIG_VARS) {
 
 has 'basepath' => (is => 'lazy');
 
+# Older installations may not have a configured chart font.
+sub _build_font_file { return '' }
+
 # Use the site's URL as the default Canonical URL
 sub _build_canonical_urlbase {
   my ($self) = @_;

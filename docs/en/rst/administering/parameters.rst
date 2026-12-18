@@ -311,8 +311,9 @@ webdotbase
     recreate the :file:`.htaccess` file if it has been lost.
 
 font_file
-    You can specify the full path to a TrueType font file which will be used
-    to display text (labels, legends, ...) in charts and graphical reports.
+    In :file:`localconfig`, set ``$font_file`` to the full path of a
+    readable TrueType (.ttf) or OpenType (.otf) font for chart and report
+    labels and legends. GD must have FreeType support.
     To support as many languages as possible, we recommend to specify a
     TrueType font such as Unifont which supports all printable characters in
     the Basic Multilingual Plane. If you leave this parameter empty, a default
