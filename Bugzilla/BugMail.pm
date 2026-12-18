@@ -521,7 +521,7 @@ sub _generate_bugmail {
 
   my @parts = (Email::MIME->create(
     attributes => {content_type => "text/plain",},
-    body       => $msg_text,
+    body       => Bugzilla::Mailer::mime_bytes($msg_text),
     encode_check => Encode::FB_DEFAULT
   ));
   if ($user->setting('email_format') eq 'html') {
@@ -530,13 +530,13 @@ sub _generate_bugmail {
     push @parts,
       Email::MIME->create(
       attributes => {content_type => "text/html",},
-      body       => $msg_html,
+      body       => Bugzilla::Mailer::mime_bytes($msg_html),
       encode_check => Encode::FB_DEFAULT
       );
   }
 
   # TT trims the trailing newline, and threadingmarker may be ignored.
-  my $email = new Email::MIME("$msg_header\n");
+  my $email = Email::MIME->new(Bugzilla::Mailer::mime_bytes("$msg_header\n"));
 
   # For tracking/diagnostic purposes, add our hostname
   $email->header_set('X-Generated-By' => hostname());
