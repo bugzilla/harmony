@@ -256,6 +256,10 @@ elsif ($action eq "plot") {
   $vars->{'cumulate'}          = $cgi->param('cumulate')          ? 1 : 0;
   $vars->{'x_labels_vertical'} = $cgi->param('x_labels_vertical') ? 1 : 0;
   $vars->{'data'}              = \@image_data;
+  if ($formatparam eq 'bar' && !$vars->{'cumulate'} && @image_data) {
+    require Bugzilla::Chart;
+    $vars->{'bar_scale'} = Bugzilla::Chart::bar_scale($image_data[0]);
+  }
 }
 else {
   ThrowUserError('unknown_action', {action => $action});
