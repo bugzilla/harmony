@@ -26,6 +26,17 @@ use Date::Format;
 use Date::Parse;
 use List::Util qw(max);
 
+# GD draws each count above its bar, outside the data range. Leave room
+# for the tallest label and let GD choose a nearby round upper bound.
+sub bar_scale {
+  my ($labels, @series) = @{$_[0]};
+  my $peak = max(0, map { @$_ } @series);
+
+  # For small counts use one tick per bug, including one above the peak.
+  return {y_min_range => $peak + 1, y_tick_number => $peak + 1} if $peak < 9;
+  return {y_min_range => $peak * 1.15, y_tick_number => [5 .. 10]};
+}
+
 sub new {
   my $invocant = shift;
   my $class = ref($invocant) || $invocant;

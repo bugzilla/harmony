@@ -49,6 +49,7 @@
             show_values       => 1,
             legend_placement  => "RT");
 
+  graph.set(bar_scale) IF bar_scale;
   graph.set(cumulate          => "true",
             show_values       => 0) IF cumulate;
 
