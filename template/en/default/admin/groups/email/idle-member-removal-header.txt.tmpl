@@ -8,5 +8,5 @@
 [% PROCESS global/variables.none.tmpl %]
 From: [% Param('mailfrom') %]
 To: [% group.owner.email %]
-Subject: [[% terms.BugzillaTitle %]] Idle group members removed from [% group.name %]
+Subject: [[% terms.BugzillaTitle || terms.Bugzilla %]] Idle group members removed from [% group.name %]
 X-Bugzilla-Type: admin

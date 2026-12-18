@@ -13,7 +13,7 @@ Idle Group Member Removal Notification
 This email is to notify you, as the group owner for the
 '[% group.name %]' group, that the following accounts are no
 longer members of the group. Accounts who have not logged in
-to [% terms.BugzillaTitle %] in '[% group.idle_member_removal %]' days
+to [% terms.BugzillaTitle || terms.Bugzilla %] in '[% group.idle_member_removal %]' days
 are automatically removed.
 
 [% FOREACH user = users %]
