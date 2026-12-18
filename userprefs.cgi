@@ -975,7 +975,10 @@ sub _create_api_key {
   # an API key is created
   my $template = Bugzilla->template_inner($user->setting('lang'));
   my $message;
-  $template->process('email/new-api-key.txt.tmpl', $vars, \$message)
+  my $mail_vars = {
+    new_key => {description => $key->description, app_id => $key->app_id},
+  };
+  $template->process('email/new-api-key.txt.tmpl', $mail_vars, \$message)
     || ThrowTemplateError($template->error());
 
   MessageToMTA($message);
