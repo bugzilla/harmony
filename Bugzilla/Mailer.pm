@@ -47,7 +47,7 @@ sub MessageToMTA {
 
   my $dbh = Bugzilla->dbh;
 
-  my $email = ref $msg ? $msg : Email::MIME->new($msg);
+  my $email = ref $msg ? $msg : Email::MIME->new(mime_bytes($msg));
   $email->encode_check_set(Encode::FB_DEFAULT);
 
   # Ensure that we are not sending emails too quickly to recipients.
@@ -245,6 +245,13 @@ sub MessageToMTA {
       undef, $email->header('To')
     );
   }
+}
+
+# Email::MIME parses raw messages and bodies as octets. Template Toolkit can
+# return either decoded characters or an already encoded byte string.
+sub mime_bytes {
+  my ($text) = @_;
+  return utf8::is_utf8($text) ? encode('UTF-8', $text) : $text;
 }
 
 # Builds header suitable for use as a threading marker in email notifications
