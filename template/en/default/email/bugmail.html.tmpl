@@ -22,9 +22,6 @@
 
 [% isnew = bug.lastdiffed ? 0 : 1 %]
 <html>
-    <head>
-      <base href="[% urlbase FILTER html %]">
-    </head>
     <body>
       [% PROCESS generate_diffs %]
       <p>
@@ -38,7 +35,7 @@
               on [% "$terms.bug $bug.id" FILTER bug_link(bug, { full_url => 1, user => to_user }) FILTER none %]
               from [% INCLUDE global/user.html.tmpl user = to_user, who = comment.author %]</b>
           [% END %]
-        <pre>[% comment.body_full({ wrap => 1 }) FILTER quoteUrls(bug, comment, to_user) %]</pre>
+        <pre>[% comment.body_full({ wrap => 1 }) FILTER quoteUrls(bug, comment, to_user, {full_url => 1}) %]</pre>
         </div>
       [% END %]
       </p>
@@ -50,7 +47,7 @@
       <ul>
       [% FOREACH ref = referenced_bugs %]
         <li>
-          [<a href="[% basepath FILTER html %]show_bug.cgi?id=[% ref.id FILTER none %]">
+          [<a href="[% urlbase FILTER html %]show_bug.cgi?id=[% ref.id FILTER none %]">
           [% terms.Bug %]&nbsp;[% ref.id FILTER none %]</a>] [% ref.short_desc FILTER html %]
         </li>
       [% END %]
@@ -75,7 +72,7 @@
       <div itemscope itemtype="http://schema.org/EmailMessage">
         <div itemprop="action" itemscope itemtype="http://schema.org/ViewAction">
           [%# Filtering of the URL param is not required & would break the URL when the comment anchor is set %]
-          <link itemprop="url" href="[% basepath FILTER html %]show_bug.cgi?id=[% "$bug.id$comment_anchor" FILTER none %]">
+          <link itemprop="url" href="[% urlbase FILTER html %]show_bug.cgi?id=[% "$bug.id$comment_anchor" FILTER none %]">
           <meta itemprop="name" content="View [% terms.bug %]">
         </div>
         <meta itemprop="description" content="[% terms.Bugzilla %] [%+ terms.bug %] update notification">

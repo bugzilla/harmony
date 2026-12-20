@@ -136,10 +136,14 @@ sub get_format {
 # If you want to modify this routine, read the comments carefully
 
 sub quoteUrls {
-  my ($text, $bug, $comment, $user, $bug_link_func) = @_;
+  my ($text, $bug, $comment, $user, $bug_link_func, $full_url) = @_;
   return $text unless $text;
   $user ||= Bugzilla->user;
   $bug_link_func ||= \&get_bug_link;
+  # Mail clients can ignore <base> or resolve mailto: against it.
+  # Generate absolute links for references inside HTML email comments.
+  my %link_options = (user => $user);
+  $link_options{full_url} = 1 if $full_url;
 
   # We use /g for speed, but uris can have other things inside them
   # (http://foo/bug#3 for example). Filtering that out filters valid
@@ -198,7 +202,7 @@ sub quoteUrls {
   # Provide tooltips for full bug links (Bug 74355)
   my $urlbase_re = '(' . quotemeta(Bugzilla->localconfig->urlbase) . ')';
   $text =~ s~\b(${urlbase_re}\Qshow_bug.cgi?id=\E([0-9]+)(\#c([0-9]+))?)\b
-              ~($things[$count++] = $bug_link_func->($3, $1, { comment_num => $5, user => $user })) &&
+              ~($things[$count++] = $bug_link_func->($3, $1, { %link_options, comment_num => $5 })) &&
                ("\x{FDD2}" . ($count-1) . "\x{FDD3}")
               ~egox;
 
@@ -230,7 +234,7 @@ sub quoteUrls {
   # attachment links
   # BMO: don't make diff view the default for patches (Bug 652332)
   $text =~ s~\b(attachment$s*\#?$s*((?a:\d+))(?:$s+\[diff\])?(?:\s+\[details\])?)
-              ~($things[$count++] = get_attachment_link($2, $1, $user)) &&
+              ~($things[$count++] = get_attachment_link($2, $1, $user, $full_url)) &&
                ("\x{FDD2}" . ($count-1) . "\x{FDD3}")
               ~egmxi;
 
@@ -244,8 +248,8 @@ sub quoteUrls {
   $text =~ s~\b($bug_re(?:$s*,?$s*$comment_re)?|$comment_re)
               ~ # We have several choices. $1 here is the link, and $2-4 are set
                 # depending on which part matched
-               (defined($2) ? $bug_link_func->($2, $1, { comment_num => $3, user => $user }) :
-                $bug ? $bug_link_func->($bug->id, $1, { comment_num => $4, user => $user }) : $1)
+               (defined($2) ? $bug_link_func->($2, $1, { %link_options, comment_num => $3 }) :
+                $bug ? $bug_link_func->($bug->id, $1, { %link_options, comment_num => $4 }) : $1)
               ~egx;
 
   # Old duplicate markers. These don't use $bug_word because they are old
@@ -253,7 +257,7 @@ sub quoteUrls {
   $text =~ s~(?<=^\*\*\*\ This\ bug\ has\ been\ marked\ as\ a\ duplicate\ of\ )
                ((?a:\d+))
                (?=\ \*\*\*\Z)
-              ~$bug_link_func->($1, $1, { user => $user })
+              ~$bug_link_func->($1, $1, { %link_options })
               ~egmx;
 
   # Now remove the encoding hacks in reverse order
@@ -266,7 +270,7 @@ sub quoteUrls {
 
 # Creates a link to an attachment, including its title.
 sub get_attachment_link {
-  my ($attachid, $link_text, $user) = @_;
+  my ($attachid, $link_text, $user, $full_url) = @_;
   my $dbh = Bugzilla->dbh;
   $user ||= Bugzilla->user;
 
@@ -289,7 +293,9 @@ sub get_attachment_link {
 
     $link_text =~ s/ \[details\]$//;
     $link_text =~ s/ \[diff\]$//;
-    state $basepath = Bugzilla->localconfig->basepath;
+    my $basepath = $full_url
+      ? Bugzilla->localconfig->urlbase
+      : Bugzilla->localconfig->basepath;
     my $linkval = "${basepath}attachment.cgi?id=$attachid";
 
     # If the attachment is a patch and patch_viewer feature is
@@ -726,10 +732,10 @@ sub create {
 
       quoteUrls => [
         sub {
-          my ($context, $bug, $comment, $user) = @_;
+          my ($context, $bug, $comment, $user, $options) = @_;
           return sub {
             my $text = shift;
-            return quoteUrls($text, $bug, $comment, $user);
+            return quoteUrls($text, $bug, $comment, $user, undef, $options->{full_url});
           };
         },
         1
