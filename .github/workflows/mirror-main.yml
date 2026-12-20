@@ -1,0 +1,85 @@
+name: Mirror main
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mirror-main-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Identify destination
+        id: repository
+        env:
+          SOURCE_REPOSITORY: ${{ github.repository }}
+        run: |
+          case "$SOURCE_REPOSITORY" in
+            bugzilla/bugzilla) destination=harmony ;;
+            bugzilla/harmony) destination=bugzilla ;;
+            *) echo "Unsupported repository: $SOURCE_REPOSITORY" >&2; exit 1 ;;
+          esac
+          echo "destination=$destination" >> "$GITHUB_OUTPUT"
+
+      - name: Check out current main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Compare branch tips
+        id: compare
+        env:
+          DESTINATION: ${{ steps.repository.outputs.destination }}
+        run: |
+          git fetch --no-tags "https://github.com/bugzilla/$DESTINATION.git" \
+            refs/heads/main:refs/remotes/mirror/main
+          source=$(git rev-parse HEAD)
+          destination=$(git rev-parse refs/remotes/mirror/main)
+          echo "Source: $source"
+          echo "Destination: $destination"
+          if [ "$source" = "$destination" ]; then
+            echo "Branches are already synchronized."
+          elif git merge-base --is-ancestor "$destination" "$source"; then
+            echo "source=$source" >> "$GITHUB_OUTPUT"
+            echo "push=true" >> "$GITHUB_OUTPUT"
+          elif git merge-base --is-ancestor "$source" "$destination"; then
+            echo "Destination is ahead; its workflow can synchronize this repository."
+          else
+            echo "Branches have diverged; manual reconciliation is required." >&2
+            exit 1
+          fi
+
+      - name: Create destination token
+        if: steps.compare.outputs.push == 'true'
+        id: app-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.MIRROR_APP_ID }}
+          private-key: ${{ secrets.MIRROR_APP_PRIVATE_KEY }}
+          owner: bugzilla
+          repositories: ${{ steps.repository.outputs.destination }}
+
+      - name: Fast-forward destination
+        if: steps.compare.outputs.push == 'true'
+        env:
+          DESTINATION: ${{ steps.repository.outputs.destination }}
+          SOURCE: ${{ steps.compare.outputs.source }}
+          APP_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          authorization="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$APP_TOKEN" | base64 -w 0)"
+          echo "::add-mask::$authorization"
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="$authorization"
+          git push "https://github.com/bugzilla/$DESTINATION.git" "$SOURCE:refs/heads/main"

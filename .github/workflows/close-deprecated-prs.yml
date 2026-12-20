@@ -1,0 +1,23 @@
+name: Close pull requests to deprecated repository
+
+on:
+  pull_request_target:
+    types:
+      - opened
+
+permissions:
+  pull-requests: write
+
+jobs:
+  close:
+    if: github.repository == 'bugzilla/harmony'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Close pull request with migration notice
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh pr close "$PR_NUMBER" --comment \
+            'This repository is deprecated. Please submit your pull request against the [`main`](https://github.com/bugzilla/bugzilla/tree/main) branch of https://github.com/bugzilla/bugzilla instead.'
