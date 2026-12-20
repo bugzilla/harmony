@@ -33,7 +33,6 @@ use Encode qw(encode find_encoding from_to);
 use URI;
 use URI::QueryParam;
 use File::Basename qw(basename);
-use MIME::Base64 qw(decode_base64);
 
 # For most scripts we don't make $cgi and $template global variables. But
 # when preparing Bugzilla for mod_perl, this script used these
@@ -557,32 +556,8 @@ sub insert {
       = Bugzilla::Attachment->validate_obsolete($bug, \@obsolete);
   }
 
-  # Must be called before create() as it may alter $cgi->param('ispatch').
-  my $content_type = Bugzilla::Attachment::get_content_type();
-
-  # Get the filehandle of the attachment.
-  my $data_fh     = $cgi->upload('data');
-  my $attach_text = $cgi->param('attach_text');
-  my $data_base64 = $cgi->param('data_base64');
-  my $data;
-  my $filename;
-
-  if ($attach_text) {
-
-    # Convert to Unix line-endings if pasting a patch
-    if (scalar($cgi->param('ispatch'))) {
-      $attach_text =~ s/[\012\015]{1,2}/\012/g;
-    }
-    $data     = $attach_text;
-    $filename = "file_$bugid.txt";
-  }
-  elsif ($data_base64) {
-    $data = decode_base64($data_base64);
-    $filename = $cgi->param('filename') || "file_$bugid";
-  }
-  else {
-    $data = $filename = $data_fh;
-  }
+  my ($data, $filename, $content_type) = Bugzilla::Attachment::get_upload_data($bugid);
+  ThrowUserError('file_not_specified') unless defined $data;
 
   my $attachment = Bugzilla::Attachment->create({
     bug         => $bug,

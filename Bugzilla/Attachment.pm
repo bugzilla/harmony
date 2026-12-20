@@ -46,6 +46,7 @@ use Bugzilla::Hook;
 
 use File::Copy;
 use List::Util qw(max);
+use MIME::Base64 qw(decode_base64);
 use Scalar::Util qw(weaken);
 use Storable qw(dclone);
 
@@ -848,6 +849,30 @@ sub remove_from_db {
 ###############################
 ####       Helpers        #####
 ###############################
+
+# Both attachment forms accept text, clipboard data or an uploaded file.
+# Storage and size checks expect bytes, while CGI decodes text parameters.
+sub get_upload_data {
+  my ($bug_id) = @_;
+  my $cgi = Bugzilla->cgi;
+  my $file = $cgi->upload('data');
+  my $text = $cgi->param('attach_text');
+  my $base64 = $cgi->param('data_base64');
+  return unless $file || length($text // '') || $base64;
+
+  # Content type detection may set ispatch.
+  my $type = get_content_type();
+  if (length($text // '')) {
+    $text =~ s/\r\n?/\n/g if $cgi->param('ispatch');
+    utf8::encode($text) if utf8::is_utf8($text);
+    return ($text, "file_$bug_id.txt", $type);
+  }
+  if ($base64) {
+    my $name = $cgi->param('filename') || "file_$bug_id";
+    return (decode_base64($base64), $name, $type);
+  }
+  return ($file, $file, $type);
+}
 
 # Extract the content type from the attachment form.
 sub get_content_type {
