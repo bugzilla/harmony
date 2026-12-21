@@ -14,7 +14,10 @@ use Test::More;
 use Bugzilla;
 use Bugzilla::Constants;
 use Bugzilla::Bug;
+use Bugzilla::CGI;
 use Bugzilla::Group;
+use Bugzilla::Search;
+use Bugzilla::Search::Quicksearch;
 use Bugzilla::User;
 use Bugzilla::Test::Util qw(create_user);
 BEGIN { Bugzilla->extensions }
@@ -346,6 +349,137 @@ SKIP: {
   is($push->_user($unrelated)->{login},
     $unrelated->login, 'Push: a real user is still sent');
 }
+
+# Search
+my $search_user = create_user("search-$suffix\@mozilla.example", '*');
+$dbh->do(
+  'INSERT INTO user_group_map (user_id, group_id, isbless, grant_type)
+   VALUES (?, ?, 0, ?)', undef, $search_user->id,
+  Bugzilla::Group->check({name => 'editbugs'})->id, GRANT_DIRECT
+);
+$search_user = Bugzilla::User->new($search_user->id);
+Bugzilla->set_user($search_user);
+my %found = (
+  empty => new_bug(assigned_to => ''),
+  mine  => new_bug(assigned_to => $search_user->login),
+  other => new_bug(assigned_to => $unrelated->login),
+);
+Bugzilla->set_user($admin);
+$found{admin} = new_bug(assigned_to => '');
+my %name_of = map { $found{$_}->id => $_ } keys %found;
+
+my $search = sub {
+  my ($params, %args) = @_;
+  my $search = Bugzilla::Search->new(
+    fields => ['bug_id'],
+    params => {%$params, bug_id => join(',', keys %name_of)},
+    user   => $search_user,
+    %args
+  );
+  return [map { $name_of{$_->[0]} } @{$search->data}];
+};
+my $sorted = sub { return [sort @{$search->(@_)}] };
+my $chart = sub {
+  my ($operator, $value, %extra) = @_;
+  return $sorted->(
+    {f1 => 'assigned_to', o1 => $operator, v1 => $value // '', %extra});
+};
+my $login = $search_user->login;
+
+foreach my $column (qw(assigned_to assigned_to_realname assignee_last_login)) {
+  is_deeply($sorted->({}, fields => ['bug_id', $column]),
+    [qw(admin empty mine other)], "a list with the $column column has all bugs");
+}
+is_deeply(
+  [sort @{$search->({}, order => ['assigned_to'])}],
+  [qw(admin empty mine other)],
+  'a list sorted by assignee has all bugs'
+);
+
+is_deeply($chart->('isempty'), [qw(admin empty)], 'assignee is empty');
+is_deeply($chart->('isnotempty'), [qw(mine other)], 'assignee is not empty');
+foreach my $value ($login, '%user%') {
+  my $name = $value eq $login ? 'X' : $value;
+  is_deeply($chart->('equals', $value), ['mine'], "assignee is equal to $name");
+  is_deeply(
+    $chart->('notequals', $value),
+    [qw(admin empty other)],
+    "assignee is not equal to $name"
+  );
+}
+is_deeply(
+  $chart->('equals', $login, n1 => 1),
+  [qw(admin empty other)],
+  'NOT (assignee is equal to X)'
+);
+is_deeply(
+  $chart->('equals', '%user%', n1 => 1),
+  [qw(admin empty other)],
+  'NOT (assignee is equal to %user%)'
+);
+is_deeply(
+  $sorted->({
+    f1 => 'OP',          n1 => 1,        j1 => 'OR',
+    f2 => 'assigned_to', o2 => 'equals', v2 => $login,
+    f3 => 'assigned_to', o3 => 'equals', v3 => $unrelated->login,
+    f4 => 'CP'
+  }),
+  [qw(admin empty)],
+  'NOT (assignee is equal to X or Y)'
+);
+is_deeply($chart->('substring', $login), ['mine'], 'assignee contains X');
+is_deeply(
+  $chart->('notsubstring', $login),
+  [qw(admin empty other)],
+  'assignee does not contain X'
+);
+is_deeply($chart->('nowords', $login),
+  [qw(admin empty other)], 'assignee contains none of the words X');
+
+is_deeply(
+  $chart->(
+    'equals', $login, j_top => 'OR',
+    f2 => 'reporter', o2 => 'equals', v2 => $login
+  ),
+  [qw(empty mine other)],
+  'assignee or reporter is X finds an unassigned bug that X reported'
+);
+is_deeply($sorted->({f1 => 'reporter', o1 => 'notequals', v1 => '%assignee%'}),
+  [qw(admin empty other)], 'reporter is not equal to %assignee%');
+
+# No assignee counts as an assignee who never logged in.
+$dbh->do('UPDATE profiles SET last_seen_date = ? WHERE userid = ?',
+  undef, '2020-01-01 00:00:00', $search_user->id);
+my %last_login = (f1 => 'assignee_last_login', v1 => '2010-01-01');
+foreach my $order ([], ['assignee_last_login']) {
+  my $name = @$order ? 'sorted by it' : 'not sorted by it';
+  is_deeply(
+    $sorted->({%last_login, o1 => 'lessthan'}, order => $order),
+    [qw(admin empty other)],
+    "assignee last login before a date, $name"
+  );
+  is_deeply($sorted->({%last_login, o1 => 'greaterthan'}, order => $order),
+    ['mine'], "assignee last login after a date, $name");
+}
+
+my %email = (email1 => $login, emailassigned_to1 => 1);
+is_deeply($sorted->({%email, emailtype1 => 'exact'}),
+  ['mine'], 'email1 finds the assignee');
+is_deeply($sorted->({%email, emailtype1 => 'exact', emailreporter1 => 1}),
+  [qw(empty mine other)], 'email1 finds the assignee or reporter');
+is_deeply($sorted->({%email, emailtype1 => 'notequals'}),
+  [qw(admin empty other)], 'email1 with notequals finds unassigned bugs');
+
+my $quicksearch = sub {
+  my ($query) = @_;
+  local Bugzilla->request_cache->{cgi} = Bugzilla::CGI->new('');
+  my $params = Bugzilla::CGI->new(quicksearch($query))->Vars;
+  return $sorted->({%$params});
+};
+is_deeply($quicksearch->("ALL assignee:$login"),
+  ['mine'], 'quicksearch finds the assignee');
+is_deeply($quicksearch->("ALL \@$login"),
+  ['mine'], 'quicksearch finds the assignee with @');
 
 # Do not leave unassigned bugs behind.
 $dbh->do(
