@@ -195,7 +195,7 @@ $(function() {
                 data-identity="[% bug.reporter.name_or_login FILTER html %]"
                 value="reporter">reporter</option>
           [% END %]
-          [% IF NOT bug.assigned_to.needinfo_blocked %]
+          [% IF bug.assigned_to.id && !bug.assigned_to.needinfo_blocked %]
             <option
                 data-identity="[% bug.assigned_to.name_or_login FILTER html %]"
                 value="assigned_to">assignee</option>

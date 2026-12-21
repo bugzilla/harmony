@@ -245,6 +245,108 @@ is($result->{assigned_to}, $unrelated->login, 'get returns the assignee');
 is($result->{assigned_to_detail}->{id},
   $unrelated->id, 'get returns assigned_to_detail');
 
+# Bugmail. Users with a .bugs address, like the admin, never get mail.
+my %mail_user
+  = map { $_ => create_user("$_-$suffix\@mozilla.example", '*') }
+  qw(reporter cc assignee);
+$dbh->do(
+  'INSERT INTO user_group_map (user_id, group_id, isbless, grant_type)
+   VALUES (?, ?, 0, ?)', undef, $mail_user{reporter}->id,
+  Bugzilla::Group->check({name => 'editbugs'})->id, GRANT_DIRECT
+);
+
+my (@messages, @recipient_ids);
+my $capture_mail = sub {
+  my ($code) = @_;
+  @messages      = ();
+  @recipient_ids = ();
+  my $process = \&Bugzilla::Hook::process;
+  no warnings 'redefine';
+  local *Bugzilla::Hook::process = sub {
+    my ($name, $args) = @_;
+    push(@recipient_ids, keys %{$args->{recipients}})
+      if $name eq 'bugmail_recipients';
+    goto &$process;
+  };
+  local *Bugzilla::BugMail::MessageToMTA = sub { push(@messages, $_[0]) };
+  local Bugzilla->params->{use_mailer_queue} = 0;
+  $code->();
+  return [sort map { $_->header('To') } @messages];
+};
+my $logins = sub { [sort map { $mail_user{$_}->login } @_] };
+
+Bugzilla->set_user(Bugzilla::User->new($mail_user{reporter}->id));
+$bug = new_bug(assigned_to => '', cc => [$mail_user{cc}->login]);
+Bugzilla->set_user($admin);
+is_deeply(
+  $capture_mail->(sub { Bugzilla::BugMail::Send($bug->id, {changer => $admin}) }),
+  $logins->(qw(reporter cc)),
+  'a new unassigned bug mails the reporter and CC only'
+);
+ok(!(grep { !$_ } @recipient_ids), 'no recipient has id 0');
+is($messages[0]->header('X-Bugzilla-Assigned-To') // '',
+  '', 'the assignee header is empty');
+
+# Changes are found by timestamp, so make sure that the last mail is older.
+my $change_assignee = sub {
+  my ($assignee) = @_;
+  $dbh->do('UPDATE bugs SET lastdiffed = ? WHERE bug_id = ?',
+    undef, '2001-01-01 00:00:00', $bug->id);
+  $bug = Bugzilla::Bug->new($bug->id);
+  $bug->set_all({assigned_to => $assignee});
+  my $changes = $bug->update();
+  return $capture_mail->(sub { $bug->send_changes($changes) });
+};
+is_deeply(
+  $change_assignee->($mail_user{assignee}->login),
+  $logins->(qw(reporter cc assignee)),
+  'assigning an unassigned bug mails the new assignee'
+);
+is_deeply(
+  $change_assignee->(''),
+  $logins->(qw(reporter cc assignee)),
+  'unassigning a bug mails the old assignee'
+);
+ok(!(grep { !$_ } @recipient_ids), 'no recipient has id 0 after unassigning');
+
+# Extensions
+{
+  local Bugzilla->request_cache->{input_params}
+    = {needinfo => 1, needinfo_role => 'assigned_to'};
+  $bug = Bugzilla::Bug->new($bug->id);
+  ok(eval { $bug->set_all({comment => {body => 'needinfo'}}); $bug->update(); 1 },
+    'needinfo from an empty assignee is ignored')
+    or diag($@);
+}
+
+my $blocker = new_bug(blocked => $bug->id);
+
+# MyDashboard only looks at related bugs that are already loaded.
+$blocker->blocks_obj;
+$blocker->set_all({bug_status => 'RESOLVED', resolution => 'INVALID'});
+ok(eval { $blocker->update(); 1 }, 'a bug that blocks an unassigned bug can be closed')
+  or diag($@);
+$dbh->bz_rollback_transaction() if $dbh->bz_in_transaction;
+
+SKIP: {
+  skip('PhabBugz is not available', 2)
+    unless eval { require Bugzilla::Extension::PhabBugz::Util; 1 };
+  my $is_assigned = \&Bugzilla::Extension::PhabBugz::Util::is_bug_assigned;
+  ok(!$is_assigned->($bug), 'PhabBugz: a bug with no assignee is not assigned');
+  ok($is_assigned->(new_bug(assigned_to => $unrelated->login)),
+    'PhabBugz: a bug with an assignee is assigned');
+}
+
+SKIP: {
+  skip('Push is not available', 2)
+    unless eval { require Bugzilla::Extension::Push::Serialize; 1 };
+  my $push = Bugzilla::Extension::Push::Serialize->instance;
+  is($push->_user($bug->assigned_to),
+    undef, 'Push: an empty assignee is sent as null');
+  is($push->_user($unrelated)->{login},
+    $unrelated->login, 'Push: a real user is still sent');
+}
+
 # Do not leave unassigned bugs behind.
 $dbh->do(
   'UPDATE bugs SET assigned_to = ? WHERE assigned_to IS NULL AND '
