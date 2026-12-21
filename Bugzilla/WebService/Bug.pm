@@ -1485,8 +1485,10 @@ sub _bug_to_hash {
   # or SQL calls).
   if (filter_wants $params, 'assigned_to') {
     $item{'assigned_to'} = $self->type('email', $bug->assigned_to->login);
-    $item{'assigned_to_detail'}
-      = $self->_user_to_hash($bug->assigned_to, $params, undef, 'assigned_to');
+    if ($bug->assigned_to->id) {
+      $item{'assigned_to_detail'}
+        = $self->_user_to_hash($bug->assigned_to, $params, undef, 'assigned_to');
+    }
   }
   if (filter_wants $params, 'attachments', ['extra']) {
     my @result;
@@ -2785,12 +2787,14 @@ C<string> The unique alias of this bug.
 
 =item C<assigned_to>
 
-C<string> The login name of the user to whom the bug is assigned.
+C<string> The login name of the user to whom the bug is assigned. This is an
+empty string if the bug has no assignee.
 
 =item C<assigned_to_detail>
 
 C<hash> A hash containing detailed user information for the assigned_to. To see the
-keys included in the user detail hash, see below.
+keys included in the user detail hash, see below. This is not returned if the bug
+has no assignee.
 
 =item C<attachments>
 
@@ -3786,7 +3790,10 @@ instead of a bug number when accessing this bug. Must be unique in
 all of this Bugzilla.
 
 =item C<assigned_to> (username) - A user to assign this bug to, if you
-don't want it to be assigned to the component owner.
+don't want it to be assigned to the component owner. If this is an empty
+string, the bug will have no assignee. If this is null or not specified, or
+if you are not allowed to set the assignee, the bug will be assigned to the
+component owner.
 
 =item C<cc> (array) - An array of usernames to CC on this bug.
 
@@ -4502,7 +4509,10 @@ a value for C<alias> will cause an error to be thrown.
 
 =item C<assigned_to>
 
-C<string> The full login name of the user this bug is assigned to.
+C<string> The full login name of the user this bug is assigned to. If this is an
+empty string, the bug will have no assignee. Null does the same here, but it
+means the component owner when creating a bug, so an empty string is
+recommended.
 
 =item C<blocks>
 

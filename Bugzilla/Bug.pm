@@ -1579,8 +1579,11 @@ sub _check_assigned_to {
 
   # If this is a new bug, you can only set the assignee if you have editbugs.
   # If you didn't specify the assignee, we use the default assignee.
-  if (!ref $invocant
-    && (!$user->in_group('editbugs', $component->product_id) || !$assignee))
+  if (
+    !ref $invocant
+    && (!$user->in_group('editbugs', $component->product_id)
+      || !defined $assignee)
+    )
   {
     $id = $component->default_assignee->id;
   }
@@ -1588,11 +1591,12 @@ sub _check_assigned_to {
     if (!ref $assignee) {
       $assignee = trim($assignee);
 
-      # When updating a bug, assigned_to can't be empty.
-      ThrowUserError("reassign_to_empty") if ref $invocant && !$assignee;
+      # A blank assignee means that the bug has no assignee.
+      return undef if !defined $assignee || $assignee eq '';
       $assignee = Bugzilla::User->check($assignee);
     }
     $id = $assignee->id;
+    return undef if !$id;
 
     # create() checks this another way, so we don't have to run this
     # check during create().
@@ -2222,7 +2226,8 @@ sub _check_strict_isolation {
     $ccs = Bugzilla::User->new_from_list($added);
 
     $assignee = $invocant->assigned_to
-      if $invocant->assigned_to->id != $original->assigned_to->id;
+      if $invocant->assigned_to->id
+      && $invocant->assigned_to->id != $original->assigned_to->id;
     if (
       $invocant->qa_contact
       && (!$original->qa_contact
@@ -2542,7 +2547,9 @@ sub _set_global_validator {
     && ref($current) ne 'ARRAY'
     && $current->isa('Bugzilla::Object'))
   {
-    $current = $current->id;
+
+    # An empty User object means that the field is not set.
+    $current = $current->id || undef;
   }
   if (ref $value && ref($value) ne 'ARRAY' && $value->isa('Bugzilla::Object')) {
     $value = $value->id;

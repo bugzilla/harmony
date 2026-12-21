@@ -26,9 +26,11 @@ my $dbh   = Bugzilla->dbh;
 my $admin = Bugzilla::User->check({id => 1});
 Bugzilla->set_user($admin);
 
+my @bug_ids;
+
 sub new_bug {
   my (%extra) = @_;
-  return Bugzilla::Bug->create({
+  my $bug = Bugzilla::Bug->create({
     short_desc   => 'A bug to test empty assignees',
     product      => 'Firefox',
     component    => 'General',
@@ -43,6 +45,8 @@ sub new_bug {
     comment      => 'This is a brand new bug',
     %extra,
   });
+  push(@bug_ids, $bug->id);
+  return $bug;
 }
 
 sub stored_assignee {
@@ -113,5 +117,139 @@ Bugzilla->set_user($assignee);
 ok(Bugzilla::Bug->new($bug->id)->user->{canedit}, 'assignee gets canedit');
 ok(Bugzilla::Bug->new($bug->id)->check_can_change_field('short_desc', 'old', 'new'),
   'assignee can change the summary');
+
+# Create
+Bugzilla->set_user($admin);
+is(stored_assignee(new_bug(assigned_to => '')),
+  undef, 'blank assigned_to on create gives no assignee');
+is(stored_assignee(new_bug(assigned_to => '  ')),
+  undef, 'whitespace assigned_to on create gives no assignee');
+$bug = new_bug(assigned_to => undef);
+is(stored_assignee($bug), $bug->component_obj->default_assignee->id,
+  'undefined assigned_to on create gives the component default');
+is(stored_assignee(new_bug(assigned_to => $unrelated->login)),
+  $unrelated->id, 'assigned_to on create is still used');
+
+Bugzilla->set_user(Bugzilla::User->new($unrelated->id));
+my $reported_bug = new_bug(assigned_to => '');
+is(
+  stored_assignee($reported_bug),
+  $reported_bug->component_obj->default_assignee->id,
+  'blank assigned_to without editbugs gives the component default'
+);
+
+# Edit
+eval { $reported_bug->set_all({assigned_to => ''}) };
+like($@, qr/illegal_change|not allowed|tried to change/i,
+  'reporter without editbugs cannot unassign');
+
+Bugzilla->set_user($admin);
+$bug = new_bug(assigned_to => $unrelated->login);
+$bug->set_all({assigned_to => ''});
+my $changes = $bug->update();
+is(stored_assignee($bug), undef, 'blank assigned_to on edit unassigns');
+is_deeply(
+  [map { $_ // '' } @{$changes->{assigned_to}}],
+  [$unrelated->login, ''],
+  'update() returns the old login and a blank'
+);
+my ($removed, $added) = $dbh->selectrow_array(
+  'SELECT removed, added FROM bugs_activity
+     JOIN fielddefs ON fielddefs.id = bugs_activity.fieldid
+    WHERE bug_id = ? AND fielddefs.name = ?', undef, $bug->id, 'assigned_to'
+);
+is($removed, $unrelated->login, 'activity has the old assignee');
+is($added // '', '', 'activity has no new assignee');
+
+$bug = Bugzilla::Bug->new($bug->id);
+$bug->set_all({assigned_to => ''});
+ok(!$bug->update()->{assigned_to}, 'unassigning again changes nothing');
+
+$bug = Bugzilla::Bug->new($bug->id);
+$bug->set_all({assigned_to => $unrelated->login});
+$bug->update();
+is(stored_assignee($bug), $unrelated->id, 'an unassigned bug can be assigned');
+
+$bug = Bugzilla::Bug->new($bug->id);
+$bug->set_all({assigned_to => undef});
+$bug->update();
+is(stored_assignee($bug), undef, 'undefined assigned_to on edit unassigns');
+
+# A user without editbugs can submit the form with the assignee still blank.
+Bugzilla->set_user(Bugzilla::User->new($unrelated->id));
+$dbh->do('UPDATE bugs SET assigned_to = NULL WHERE bug_id = ?',
+  undef, $reported_bug->id);
+$reported_bug = Bugzilla::Bug->new($reported_bug->id);
+ok(eval { $reported_bug->set_all({assigned_to => ''}); 1 },
+  'an unchanged blank assignee is not an illegal change')
+  or diag($@);
+
+# strict_isolation must not check the empty user.
+Bugzilla->set_user($admin);
+{
+  local Bugzilla->params->{strict_isolation} = 1;
+  no warnings 'redefine';
+  local *Bugzilla::User::can_edit_product = sub { return $_[0]->id ? 1 : 0 };
+  $bug = Bugzilla::Bug->new($bug->id);
+  $bug->set_all({assigned_to => ''});
+
+  # set_all() only does this check when the product changes.
+  ok(eval { $bug->_check_strict_isolation(); 1 },
+    'unassigning works with strict_isolation')
+    or diag($@);
+  $bug->update();
+  ok(eval { new_bug(assigned_to => ''); 1 },
+    'creating an unassigned bug works with strict_isolation')
+    or diag($@);
+}
+
+# Bugs in the ASSIGNED state need an assignee.
+$bug = new_bug(assigned_to => $unrelated->login, bug_status => 'ASSIGNED');
+is($bug->bug_status, 'ASSIGNED', 'bug is ASSIGNED');
+$bug->set_all({assigned_to => ''});
+$bug->update();
+is(Bugzilla::Bug->new($bug->id)->bug_status,
+  'NEW', 'unassigning an ASSIGNED bug resets it to NEW');
+
+$bug = Bugzilla::Bug->new($bug->id);
+ok($bug->is_unassigned, 'is_unassigned is true for an empty assignee');
+$bug->set_all({bug_status => 'ASSIGNED'});
+ok(!eval { $bug->update(); 1 },
+  'an unassigned bug cannot be changed to ASSIGNED');
+
+# The error was caught, so the transaction is still open.
+$dbh->bz_rollback_transaction() if $dbh->bz_in_transaction;
+is(Bugzilla::Bug->new($bug->id)->bug_status, 'NEW', 'the status did not change');
+
+# WebService
+{
+
+  package TestWebService;
+  use base qw(Bugzilla::WebService::Bug Bugzilla::WebService::Server);
+  sub type { return $_[2] }
+}
+my $get = sub {
+  my ($bug) = @_;
+
+  # Custom fields do not matter here, and the TrackingFlags extension cannot
+  # look them up on PostgreSQL.
+  no warnings 'redefine';
+  local *Bugzilla::active_custom_fields = sub { return () };
+  return TestWebService->get({ids => [$bug->id]})->{bugs}->[0];
+};
+my $result = $get->($bug);
+is($result->{assigned_to}, '', 'get returns a blank assigned_to');
+ok(!exists $result->{assigned_to_detail}, 'get returns no assigned_to_detail');
+$result = $get->(new_bug(assigned_to => $unrelated->login));
+is($result->{assigned_to}, $unrelated->login, 'get returns the assignee');
+is($result->{assigned_to_detail}->{id},
+  $unrelated->id, 'get returns assigned_to_detail');
+
+# Do not leave unassigned bugs behind.
+$dbh->do(
+  'UPDATE bugs SET assigned_to = ? WHERE assigned_to IS NULL AND '
+    . $dbh->sql_in('bug_id', \@bug_ids),
+  undef, $admin->id
+);
 
 done_testing;

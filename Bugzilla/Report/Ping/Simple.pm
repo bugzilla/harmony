@@ -22,7 +22,7 @@ sub _build_validator {
   # $schema should be set to the file path or URL of a JSON schema file.
   my $schema = joi->object->strict->props({
     reporter    => joi->integer->required,
-    assigned_to => joi->integer->required,
+    assigned_to => joi->type([qw[null integer]])->required,
     qa_contact  => joi->type([qw[null integer]])->required,
     bug_id      => joi->integer->required->min(1),
     product     => joi->string->required,
@@ -71,7 +71,7 @@ sub extract_content {
   my ($self, $bug) = @_;
   return {
     reporter         => $bug->reporter->id,
-    assigned_to      => $bug->assigned_to->id,
+    assigned_to      => $bug->assigned_to ? $bug->assigned_to->id : undef,
     qa_contact       => $bug->qa_contact ? $bug->qa_contact->id : undef,
     bug_id           => $bug->id,
     product          => $bug->product->name,
