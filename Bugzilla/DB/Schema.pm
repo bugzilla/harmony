@@ -240,7 +240,6 @@ use constant ABSTRACT_SCHEMA => {
       bug_id      => {TYPE => 'MEDIUMSERIAL', NOTNULL => 1, PRIMARYKEY => 1},
       assigned_to => {
         TYPE       => 'INT3',
-        NOTNULL    => 1,
         REFERENCES => {TABLE => 'profiles', COLUMN => 'userid'}
       },
       bug_file_loc => {TYPE => 'MEDIUMTEXT',   NOTNULL => 1, DEFAULT => "''"},

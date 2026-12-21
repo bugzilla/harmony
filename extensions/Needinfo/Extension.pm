@@ -136,7 +136,7 @@ sub bug_start_of_update {
 
       # Use assigned_to as requestee
       elsif ($needinfo_role eq 'assigned_to') {
-        $requestees{$bug->assigned_to->login} = 1;
+        $requestees{$bug->assigned_to->login} = 1 if $bug->assigned_to->id;
       }
 
       # Use reporter as requestee

@@ -228,7 +228,7 @@ sub bug_end_of_update {
       my %involved;
 
       foreach my $related_bug (@related_bugs) {
-        my @users = grep {defined} $related_bug->assigned_to, $related_bug->reporter,
+        my @users = grep { $_ && $_->id } $related_bug->assigned_to, $related_bug->reporter,
           $related_bug->qa_contact, @{$related_bug->cc_users};
 
         foreach my $involved_user (@users) {

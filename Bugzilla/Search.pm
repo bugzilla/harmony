@@ -465,14 +465,12 @@ sub COLUMN_JOINS {
       from  => 'assigned_to',
       to    => 'userid',
       table => 'profiles',
-      join  => 'INNER',
     },
     assignee_last_login => {
       as    => 'assignee',
       from  => 'assigned_to',
       to    => 'userid',
       table => 'profiles',
-      join  => 'INNER',
     },
     reporter =>
       {from => 'reporter', to => 'userid', table => 'profiles', join => 'INNER',},
@@ -2405,7 +2403,7 @@ sub pronoun {
       WHERE bugs.component_id = components.id)";
   }
   if ($noun eq "%assignee%") {
-    return "bugs.assigned_to";
+    return "COALESCE(bugs.assigned_to,0)";
   }
   if ($noun eq "%qacontact%") {
     return "COALESCE(bugs.qa_contact,0)";
@@ -2618,6 +2616,12 @@ sub _user_nonchanged {
   my $is_nullable    = USER_FIELDS->{$field}->{nullable};
   my $null_alternate = "''";
 
+  # The assignee can be NULL too, but a COALESCE stops the database from using
+  # an index, so only use it for the operators that can match an empty assignee.
+  my $is_assignee    = $field eq 'assigned_to';
+  my $assignee_field = $args->{full_field};
+  $is_nullable = 1 if $is_assignee && $operator =~ /^(?:no|isempty)/;
+
   # When using a pronoun, we use the userid, and we don't have to
   # join the profiles table.
   if ($args->{value_is_id}) {
@@ -2633,7 +2637,9 @@ sub _user_nonchanged {
       as    => $as,
       from  => $args->{full_field},
       to    => 'userid',
-      join  => (!$is_in_other_table and !$is_nullable) ? 'INNER' : undef,
+      join  => (!$is_in_other_table and !$is_nullable and !$is_assignee)
+      ? 'INNER'
+      : undef,
     };
     push(@$joins, $join);
     $args->{full_field} = "$as.login_name";
@@ -2645,6 +2651,12 @@ sub _user_nonchanged {
   # it does.
   if ($is_nullable) {
     $args->{full_field} = "COALESCE($args->{full_field}, $null_alternate)";
+  }
+  # Make "NOT (assignee is X)" include bugs with no assignee.
+  elsif ($is_assignee) {
+    $self->_do_operator_function($args);
+    $args->{term} = "($args->{term}) AND $assignee_field IS NOT NULL"
+      if $args->{term};
   }
 
   # For fields whose values are stored in other tables, negation (NOT)
@@ -2963,7 +2975,6 @@ sub _assignee_last_login {
     table => 'profiles',
     from  => 'assigned_to',
     to    => 'userid',
-    join  => 'INNER',
     };
 
   # coalesce to 1998 to make it easy to search for users who haven't logged

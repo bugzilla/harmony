@@ -307,10 +307,13 @@ use constant REQUIRED_FIELD_MAP =>
 # be caught by _required_create_fields. However, it always has to be validated,
 # because it has a default of the component.defaultqacontact.
 #
+# Assignee is allowed to be NULL too, and has a default of the
+# component.initialowner.
+#
 # Groups are in a separate table, but must always be validated so that
 # mandatory groups get set on bugs.
 use constant EXTRA_REQUIRED_FIELDS =>
-  qw(creation_ts target_milestone cc qa_contact groups);
+  qw(creation_ts target_milestone cc assigned_to qa_contact groups);
 
 sub BUG_FILE_METHODS {
   my @methods = qw(standard_form custom_form api);
@@ -1576,8 +1579,11 @@ sub _check_assigned_to {
 
   # If this is a new bug, you can only set the assignee if you have editbugs.
   # If you didn't specify the assignee, we use the default assignee.
-  if (!ref $invocant
-    && (!$user->in_group('editbugs', $component->product_id) || !$assignee))
+  if (
+    !ref $invocant
+    && (!$user->in_group('editbugs', $component->product_id)
+      || !defined $assignee)
+    )
   {
     $id = $component->default_assignee->id;
   }
@@ -1585,11 +1591,12 @@ sub _check_assigned_to {
     if (!ref $assignee) {
       $assignee = trim($assignee);
 
-      # When updating a bug, assigned_to can't be empty.
-      ThrowUserError("reassign_to_empty") if ref $invocant && !$assignee;
+      # A blank assignee means that the bug has no assignee.
+      return undef if !defined $assignee || $assignee eq '';
       $assignee = Bugzilla::User->check($assignee);
     }
     $id = $assignee->id;
+    return undef if !$id;
 
     # create() checks this another way, so we don't have to run this
     # check during create().
@@ -2219,7 +2226,8 @@ sub _check_strict_isolation {
     $ccs = Bugzilla::User->new_from_list($added);
 
     $assignee = $invocant->assigned_to
-      if $invocant->assigned_to->id != $original->assigned_to->id;
+      if $invocant->assigned_to->id
+      && $invocant->assigned_to->id != $original->assigned_to->id;
     if (
       $invocant->qa_contact
       && (!$original->qa_contact
@@ -2539,7 +2547,9 @@ sub _set_global_validator {
     && ref($current) ne 'ARRAY'
     && $current->isa('Bugzilla::Object'))
   {
-    $current = $current->id;
+
+    # An empty User object means that the field is not set.
+    $current = $current->id || undef;
   }
   if (ref $value && ref($value) ne 'ARRAY' && $value->isa('Bugzilla::Object')) {
     $value = $value->id;
@@ -3674,6 +3684,10 @@ sub assigned_to {
   my ($self) = @_;
   return $self->{'assigned_to_obj'} if exists $self->{'assigned_to_obj'};
   $self->{'assigned_to'} = 0 if $self->{'error'};
+
+  # Bugs with no assignee get an empty User object, never undef.
+  return $self->{'assigned_to_obj'} = new Bugzilla::User()
+    if !$self->{'assigned_to'};
   return $self->{'assigned_to_obj'}
     = new Bugzilla::User({id => $self->{'assigned_to'}, cache => 1});
 }
@@ -4261,7 +4275,7 @@ sub user {
   my $unknown_privileges = $user->in_group('editbugs', $prod_id);
   my $canedit
     = $unknown_privileges
-    || $user->id == $self->{'assigned_to'}
+    || ($self->{'assigned_to'} && $user->id == $self->{'assigned_to'})
     || (Bugzilla->params->{'useqacontact'}
     && $self->{'qa_contact'}
     && $user->id == $self->{'qa_contact'});
@@ -4851,7 +4865,7 @@ sub check_can_change_field {
   if (!$self->{'error'}) {
 
     # Allow the assignee to change anything else.
-    if ( $self->{'assigned_to'} == $user->id
+    if ( $self->{'assigned_to'} && $self->{'assigned_to'} == $user->id
       || $self->{'_old_assigned_to'} && $self->{'_old_assigned_to'} == $user->id)
     {
       return 1;

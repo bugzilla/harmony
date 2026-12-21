@@ -145,10 +145,12 @@ actual_time            double    The total number of hours that this bug has
 alias                  string    The unique alias of this bug. A ``null`` value
                                  will be returned if this bug has no alias.
 assigned_to            string    The login name of the user to whom the bug is
-                                 assigned.
+                                 assigned. This is an empty string if the bug
+                                 has no assignee.
 assigned_to_detail     object    An object containing detailed user information
                                  for the assigned_to. To see the keys included
-                                 in the user detail object, see below.
+                                 in the user detail object, see below. This is not
+                                 returned if the bug has no assignee.
 blocks                 array     The IDs of bugs that are "blocked" by this bug.
 cc                     array     The login names of users on the CC list of this
                                  bug.
@@ -663,7 +665,11 @@ alias               string   The alias for the bug that can be used instead of a
                              bug number when accessing this bug. Must be unique
                              in all of this Bugzilla.
 assigned_to         string   A user to assign this bug to, if you don't want it
-                             to be assigned to the component owner.
+                             to be assigned to the component owner. If this is an
+                             empty string, the bug will have no assignee. If this
+                             is ``null`` or not specified, or if you are not
+                             allowed to set the assignee, the bug will be
+                             assigned to the component owner.
 cc                  array    An array of usernames to CC on this bug.
 comment_is_private  boolean  If set to true, the description is private,
                              otherwise it is assumed to be public.
@@ -821,7 +827,10 @@ alias                  string   The alias for the bug that can be used instead o
                                 a bug number when accessing this bug. Must be
                                 unique in all of this Bugzilla.
 assigned_to            string   The full login name of the user this bug is
-                                assigned to.
+                                assigned to. If this is an empty string, the bug
+                                will have no assignee. ``null`` does the same here,
+                                but it means the component owner when creating a
+                                bug, so an empty string is recommended.
 blocks                 object   (Same as ``regressed_by`` below)
 depends_on             object   (Same as ``regressed_by`` below)
 regressions            object   (Same as ``regressed_by`` below)

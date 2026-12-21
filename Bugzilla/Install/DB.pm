@@ -832,6 +832,8 @@ sub update_table_definitions {
 
   _populate_attachment_storage_class();
 
+  # Bug 369078 - Allow bugs to have no assignee
+  $dbh->bz_alter_column('bugs', 'assigned_to', {TYPE => 'INT3'});
 
   ################################################################
   # New --TABLE-- changes should go *** A B O V E *** this point #

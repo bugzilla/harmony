@@ -19,7 +19,8 @@
 
   # these are used in a few places
   is_cced = bug.cc.contains(user.login);
-  unassigned = (bug.assigned_to.login == Bugzilla.localconfig.nobody_user)
+  unassigned = !bug.assigned_to.id
+               || (bug.assigned_to.login == Bugzilla.localconfig.nobody_user)
                || (bug.assigned_to.login.search('@(?!invalid).+\.bugs$'));
 
   # custom fields that have custom rendering, or should not be rendered
@@ -559,7 +560,7 @@
   [% WRAPPER fields_lhs %]
 
     [%# status, resolution %]
-    [% IF bug.assigned_to.id != user.id %]
+    [% IF !bug.assigned_to.id || bug.assigned_to.id != user.id %]
       [% WRAPPER bug_modal/field.html.tmpl
           name         = "status-view"
           container    = 1
@@ -580,7 +581,7 @@
         name         = "status-edit"
         container    = 1
         label        = "Status"
-        hide_on_view = bug.assigned_to.id != user.id
+        hide_on_view = !bug.assigned_to.id || bug.assigned_to.id != user.id
         help         = "https://wiki.mozilla.org/BMO/UserGuide/BugStatuses"
     %]
       [% INCLUDE status_block %]
@@ -754,7 +755,6 @@
           hidden  = bug.assigned_to.id == user.id || !user.in_group("editbugs")
         }
         append_content = 1
-        default = bug.component_obj.default_assignee.login
         help = "https://wiki.mozilla.org/BMO/UserGuide/BugFields#assigned_to"
     %]
       <div class="set-default-container" style="display:none">

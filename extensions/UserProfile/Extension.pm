@@ -99,7 +99,7 @@ sub _bug_touched {
     # if the assignee or qa-contact is changed to someone other than the
     # current user, update them
     if (exists $args->{changes}->{assigned_to}
-      && $args->{changes}->{assigned_to}->[1] ne $user->login)
+      && ($args->{changes}->{assigned_to}->[1] || '') ne $user->login)
     {
       $assigned_to = $bug->assigned_to;
     }
