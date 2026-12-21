@@ -307,10 +307,13 @@ use constant REQUIRED_FIELD_MAP =>
 # be caught by _required_create_fields. However, it always has to be validated,
 # because it has a default of the component.defaultqacontact.
 #
+# Assignee is allowed to be NULL too, and has a default of the
+# component.initialowner.
+#
 # Groups are in a separate table, but must always be validated so that
 # mandatory groups get set on bugs.
 use constant EXTRA_REQUIRED_FIELDS =>
-  qw(creation_ts target_milestone cc qa_contact groups);
+  qw(creation_ts target_milestone cc assigned_to qa_contact groups);
 
 sub BUG_FILE_METHODS {
   my @methods = qw(standard_form custom_form api);
@@ -3674,6 +3677,10 @@ sub assigned_to {
   my ($self) = @_;
   return $self->{'assigned_to_obj'} if exists $self->{'assigned_to_obj'};
   $self->{'assigned_to'} = 0 if $self->{'error'};
+
+  # Bugs with no assignee get an empty User object, never undef.
+  return $self->{'assigned_to_obj'} = new Bugzilla::User()
+    if !$self->{'assigned_to'};
   return $self->{'assigned_to_obj'}
     = new Bugzilla::User({id => $self->{'assigned_to'}, cache => 1});
 }
@@ -4261,7 +4268,7 @@ sub user {
   my $unknown_privileges = $user->in_group('editbugs', $prod_id);
   my $canedit
     = $unknown_privileges
-    || $user->id == $self->{'assigned_to'}
+    || ($self->{'assigned_to'} && $user->id == $self->{'assigned_to'})
     || (Bugzilla->params->{'useqacontact'}
     && $self->{'qa_contact'}
     && $user->id == $self->{'qa_contact'});
@@ -4851,7 +4858,7 @@ sub check_can_change_field {
   if (!$self->{'error'}) {
 
     # Allow the assignee to change anything else.
-    if ( $self->{'assigned_to'} == $user->id
+    if ( $self->{'assigned_to'} && $self->{'assigned_to'} == $user->id
       || $self->{'_old_assigned_to'} && $self->{'_old_assigned_to'} == $user->id)
     {
       return 1;

@@ -7,7 +7,7 @@
   #%]
 
 [%
-  RETURN UNLESS user.in_group('editbugs') || bug.assigned_to.id == user.id;
+  RETURN UNLESS user.in_group('editbugs') || (user.id && bug.assigned_to.id == user.id);
   RETURN UNLESS bug.attachments.size && bug.has_current_patch;
 %]
 

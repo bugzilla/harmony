@@ -1489,7 +1489,7 @@ sub visible_bugs {
         ||= ((($reporter == $user_id) && $reporter_access)
           || ($use_qa_contact && $qacontact && ($qacontact == $user_id))
           || ($triage_owner && $triage_owner == $user_id)
-          || ($owner == $user_id)
+          || ($owner && $owner == $user_id)
           || ($isoncclist && $cclist_access)
           || !$missinggroup) ? 1 : 0;
     }

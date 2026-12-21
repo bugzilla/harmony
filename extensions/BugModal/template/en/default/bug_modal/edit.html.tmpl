@@ -559,7 +559,7 @@
   [% WRAPPER fields_lhs %]
 
     [%# status, resolution %]
-    [% IF bug.assigned_to.id != user.id %]
+    [% IF !bug.assigned_to.id || bug.assigned_to.id != user.id %]
       [% WRAPPER bug_modal/field.html.tmpl
           name         = "status-view"
           container    = 1
@@ -580,7 +580,7 @@
         name         = "status-edit"
         container    = 1
         label        = "Status"
-        hide_on_view = bug.assigned_to.id != user.id
+        hide_on_view = !bug.assigned_to.id || bug.assigned_to.id != user.id
         help         = "https://wiki.mozilla.org/BMO/UserGuide/BugStatuses"
     %]
       [% INCLUDE status_block %]
