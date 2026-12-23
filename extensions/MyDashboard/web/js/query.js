@@ -168,7 +168,7 @@ $(function() {
         var auto_updateQueryTable = function(o) {
             if (auto_refresh.checked == true) {
                 refresh_interval = setInterval(function(e) {
-                    updateQueryTable(default_query);
+                    updateQueryTable(Y.one('#query').get('value'));
                 }, 1000*60*10);
             } else {
                 clearInterval(refresh_interval);
