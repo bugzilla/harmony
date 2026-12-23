@@ -29,6 +29,9 @@ $(function() {
             default_query    = "assignedbugs";
             refresh_interval = null;
 
+        // Remember the settings for a year since the last change
+        const cookieOptions = () => ({ expires: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000) });
+
         // Grab last used query name from cookie or use default
         var query_cookie = Y.Cookie.get("my_dashboard_query");
         if (query_cookie) {
@@ -185,7 +188,7 @@ $(function() {
             var index = e.target.get('selectedIndex');
             var selected_value = e.target.get("options").item(index).getAttribute('value');
             updateQueryTable(selected_value);
-            Y.Cookie.set("my_dashboard_query", selected_value, { expires: new Date("January 12, 2025") });
+            Y.Cookie.set("my_dashboard_query", selected_value, cookieOptions());
         });
 
         Y.one('#query_refresh').on('click', function(e) {
@@ -197,7 +200,7 @@ $(function() {
 
         Y.one('#auto_refresh').on('click', function(e) {
             auto_updateQueryTable();
-            Y.Cookie.set("my_dashboard_autorefresh", auto_refresh.checked, { expires: new Date("January 12, 2030") });
+            Y.Cookie.set("my_dashboard_autorefresh", auto_refresh.checked, cookieOptions());
         });
 
         Y.one('#query_markread').on('click', function(e) {
