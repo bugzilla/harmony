@@ -95,4 +95,60 @@ is(
   'literal tags work'
 );
 
+# Only the lines marked with ">" are quoted. Whitespace between tags is dropped.
+my $render = sub {
+  my $html = $parser->render_html($_[0]);
+  $html =~ s/>\s+</></g;
+  $html =~ s/<br>\s*/<br>/g;
+  $html =~ s/\s+\z//;
+  return $html;
+};
+my $q = sub { '<blockquote>' . join('', @_) . '</blockquote>' };
+my @quotes = (
+  ['reply right after a quote', "> quote\nreply", $q->('<p>quote</p>') . '<p>reply</p>'],
+  ['CRLF line ends', "> quote\r\nreply\r\nmore",
+    $q->('<p>quote</p>') . '<p>reply<br>more</p>'],
+  ['reply after an empty line', "> quote\n\nreply", $q->('<p>quote</p>') . '<p>reply</p>'],
+  ['quote of several lines', "> one\n> two\nreply",
+    $q->('<p>one<br>two</p>') . '<p>reply</p>'],
+  ['reply before a quote', "text\n> quote\nreply",
+    '<p>text</p>' . $q->('<p>quote</p>') . '<p>reply</p>'],
+  ['replies between quotes', "> one\nreply\n> two\nanswer",
+    $q->('<p>one</p>') . '<p>reply</p>' . $q->('<p>two</p>') . '<p>answer</p>'],
+  ['empty quoted line', "> one\n>\n> two\nreply",
+    $q->('<p>one</p>', '<p>two</p>') . '<p>reply</p>'],
+  ['separate quotes', "> one\n\n> two", $q->('<p>one</p>') . $q->('<p>two</p>')],
+  ['nested quotes', ">> old\n> answer\nreply",
+    $q->($q->('<p>old</p>'), '<p>answer</p>') . '<p>reply</p>'],
+  ['spaced nested quotes', "> > old\n> answer\nreply",
+    $q->($q->('<p>old</p>'), '<p>answer</p>') . '<p>reply</p>'],
+  ['reply after a nested quote', ">> old\nreply\n> answer",
+    $q->($q->('<p>old</p>')) . '<p>reply</p>' . $q->('<p>answer</p>')],
+  ['indented reply', "> quote\n      reply", $q->('<p>quote</p>') . '<p>reply</p>'],
+  ['indented reply with a tab', "> quote\n\treply", $q->('<p>quote</p>') . '<p>reply</p>'],
+  ['indented line with fewer markers', "> > old\n    > answer",
+    $q->($q->('<p>old</p>'), '<p>answer</p>')],
+  ['number at the end of a quote', ">> old\n> answer\n> 9.\nreply",
+    $q->($q->('<p>old</p>'), '<p>answer<br>9.</p>') . '<p>reply</p>'],
+  ['list in a quote', "> - one\n> - two\nreply",
+    $q->('<ul><li>one</li><li>two</li></ul>') . '<p>reply</p>'],
+  ['wrapped list item in a quote', "> - one\n>   two\n> three",
+    $q->('<ul><li>one<br>two<br>three</li></ul>')],
+  ['quote in a list item', "- > quote\n  reply",
+    '<ul><li>' . $q->('<p>quote</p>') . '<p>reply</p></li></ul>'],
+  ['code block in a quote', "> ```\n> a > b\n> ```\nreply",
+    $q->("<pre><code>a &gt; b\n</code></pre>") . '<p>reply</p>'],
+  ['quote marker in a code block', "```\n> a\nb\n```", "<pre><code>&gt; a\nb\n</code></pre>"],
+  ['quote marker in an indented code block', "    > a\n    b",
+    "<pre><code>&gt; a\nb\n</code></pre>"],
+  ['quote marker inside a line', "a > b\nc", '<p>a &gt; b<br>c</p>'],
+  ['angle brackets', "> a <b>\nc < d", $q->('<p>a &lt;b&gt;</p>') . '<p>c &lt; d</p>'],
+);
+is($render->($_->[1]), $_->[2], "Quotes: $_->[0]") foreach @quotes;
+
+# Very deep quotes must not take long.
+my $deep = ('>' x 20_000) . "a\n" . ("b\n" x 20_000);
+my $split = Bugzilla::Markdown::_end_quotes_at_unmarked_lines($parser->markdown_parser, $deep);
+is($split, ('>' x 20_000) . "a\n\n" . ("b\n" x 20_000), 'Quotes: deep nesting');
+
 done_testing;

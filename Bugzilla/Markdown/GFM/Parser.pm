@@ -24,10 +24,11 @@ sub new {
 }
 
 sub render_html {
-  my ($self, $markdown) = @_;
+  my ($self, $markdown, $options) = @_;
   $self->feed($markdown);
   my $node = $self->finish;
-  return $node->render_html($self->{_options}, $self->get_syntax_extensions);
+  return $node->render_html({%{$self->{_options}}, %{$options // {}}},
+    $self->get_syntax_extensions);
 }
 
 sub SETUP {

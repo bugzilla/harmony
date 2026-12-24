@@ -70,6 +70,15 @@ sub render_html {
   $markdown =~ tr/\x{FFFD}//d;
   $markdown =~ s{<(?!https?://)}{\x{FFFD}}gs;
 
+  # Separating a line may change how the lines below it are parsed, so repeat
+  # until nothing changes. One pass is nearly always enough.
+  for (1 .. 10) {
+    my $separated = _end_quotes_at_unmarked_lines($parser, $markdown);
+    last if $separated eq $markdown;
+    $markdown = $separated;
+  }
+
+
   my @valid_text_parent_tags = ('h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'li', 'td');
   my @bad_tags               = qw( img );
   my $bugzilla_shorthand     = $self->bugzilla_shorthand;
@@ -97,6 +106,63 @@ sub render_html {
   });
   return $dom->to_string;
 
+}
+
+# CommonMark lets a quoted paragraph continue on lines without the ">" marker,
+# so a reply typed right below a quote becomes part of it. In Bugzilla only the
+# marked lines are quoted. Put an empty line before such a continuation, taking
+# the extent of the quotes from the parser itself, which knows about code
+# blocks and lists. Lines with fewer markers than the quote they continue are
+# handled in the same way.
+sub _end_quotes_at_unmarked_lines {
+  my ($parser, $markdown) = @_;
+  return $markdown unless $markdown =~ /^[\s\d>.)*+-]*>/m;
+
+  # Quotes are listed in document order, the outer ones first.
+  my $html = $parser->render_html($markdown, {sourcepos => 1});
+  my @quotes;
+  while ($html =~ /<blockquote data-sourcepos="(\d+):(\d+)-(\d+):\d+">/g) {
+    push @quotes, {first => $1, column => $2, last => $3};
+  }
+  return $markdown unless @quotes;
+
+  my ($result, $number, $depth, @open) = ('', 0, 0);
+  foreach my $line (split /(?<=\n)|(?<=\r)(?!\n)/, $markdown) {
+    $number++;
+    pop @open while @open && $open[-1]{last} < $number;
+    my $starts_quote = 0;
+    while (@quotes && $quotes[0]{first} == $number) {
+      push @open, shift @quotes;
+      $starts_quote = 1;
+    }
+
+    my ($markers, $spaces, $text) = $line =~ /^((?:[ \t]*>)*)([ \t]*)(.*)/s;
+    my $marked = $markers =~ tr/>//;
+    if ($starts_quote || $marked >= @open) {
+      $depth = @open;
+    }
+    elsif ($text =~ /\S/) {
+      if ($marked < $depth) {
+        # The indentation of a continuation line means nothing. Keep only as
+        # much as the quote itself has, or the line may turn into a code block.
+        my $prefix = '';
+        my $indent = sub {
+          my ($spaces, $level) = @_;
+          $spaces =~ s/\t/    /g;
+          my $limit = $open[$level]{column} - 1 - length $prefix;
+          $limit = 1 if $level && $limit < 1;
+          return substr $spaces, 0, $limit > 0 ? $limit : 0;
+        };
+        my $level = 0;
+        $prefix .= $indent->($1, $level++) . '>' while $markers =~ /([ \t]*)>/g;
+        $result .= "$prefix\n";
+        $line = $prefix . $indent->($spaces, $marked) . $text;
+      }
+      $depth = $marked;
+    }
+    $result .= $line;
+  }
+  return $result;
 }
 
 sub _is_external_link {
